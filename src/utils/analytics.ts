@@ -1,0 +1,118 @@
+import { day, type Daily } from "../types/health";
+export const metrics = {
+  score: ["睡眠得分", "分", 1],
+  total_minutes: ["睡眠总时长", "分钟", 1],
+  deep_minutes: ["深睡时长", "分钟", 1],
+  resting_bpm: ["静息心率", "bpm", -1],
+  avg_bpm: ["日均心率", "bpm", -1],
+  max_bpm: ["最高心率", "bpm", 0],
+  steps: ["每日步数", "步", 1],
+  active_kcal: ["活动消耗", "kcal", 1],
+  exercise: ["锻炼时长", "分钟", 1],
+  intake_kcal: ["饮食摄入", "kcal", 0],
+  deficit: ["热量缺口", "kcal", 0],
+  protein_g: ["蛋白质摄入", "g", 1],
+} as const;
+export type Metric = keyof typeof metrics;
+export const metricKeys = Object.keys(metrics) as Metric[];
+export type Point = { date: string; v: Record<string, number | null> };
+export const mean = (ns: number[]) =>
+  ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null;
+export const num = (n: number | null | undefined, d = 1) =>
+  n == null ? "—" : n.toLocaleString("zh-CN", { maximumFractionDigits: d });
+export function flatten(d: Daily): Point {
+  const v: Point["v"] = {};
+  for (const row of [
+    d.daily_activity,
+    d.daily_sleep,
+    d.daily_heart_rate,
+    d.daily_diet,
+  ])
+    for (const [k, n] of Object.entries(row ?? {}))
+      if (typeof n === "number") v[k] = n;
+  const durations = d.workouts.map((w) => w.duration_minutes);
+  v.exercise =
+    durations.length && durations.every((n) => n != null)
+      ? (durations as number[]).reduce((a, b) => a + b, 0)
+      : null;
+  v.deficit =
+    v.total_kcal != null && v.intake_kcal != null
+      ? v.total_kcal - v.intake_kcal
+      : null;
+  return { date: d.date, v };
+}
+export function aggregate(points: Point[], grain: string) {
+  if (grain === "day") return points;
+  const groups = new Map<string, Point[]>();
+  for (const p of points) {
+    const d = new Date(p.date + "T12:00:00"),
+      k =
+        grain === "month"
+          ? p.date.slice(0, 7)
+          : day(-((d.getDay() + 6) % 7), d);
+    const g = groups.get(k) ?? [];
+    g.push(p);
+    groups.set(k, g);
+  }
+  return [...groups].map(([date, rows]) => ({
+    date,
+    v: Object.fromEntries(
+      [...new Set(rows.flatMap((r) => Object.keys(r.v)))].map((k) => [
+        k,
+        average(rows, k),
+      ]),
+    ),
+  }));
+}
+export function average(p: Point[], k: string) {
+  return mean(p.flatMap((r) => (r.v[k] != null ? [r.v[k]!] : [])));
+}
+export function correlation(points: Point[], a: string, b: string) {
+  const pairs = points.flatMap((p) =>
+    p.v[a] != null && p.v[b] != null ? [[p.v[a]!, p.v[b]!]] : [],
+  );
+  const n = pairs.length,
+    x = mean(pairs.map((p) => p[0])) ?? 0,
+    y = mean(pairs.map((p) => p[1])) ?? 0;
+  let xx = 0,
+    yy = 0,
+    xy = 0;
+  for (const [i, j] of pairs) {
+    xx += (i - x) ** 2;
+    yy += (j - y) ** 2;
+    xy += (i - x) * (j - y);
+  }
+  const r =
+    n >= 2 && xx * yy > 0
+      ? Math.max(-1, Math.min(1, xy / Math.sqrt(xx * yy)))
+      : null;
+  return {
+    r,
+    n,
+    pairs,
+    label:
+      r == null
+        ? "样本不足或指标无波动"
+        : Math.abs(r) < 0.2
+          ? "线性相关性很弱"
+          : (Math.abs(r) >= 0.7
+              ? "较强"
+              : Math.abs(r) >= 0.4
+                ? "中等"
+                : "较弱") + (r > 0 ? "正相关" : "负相关"),
+  };
+}
+export function compare(a: Point[], b: Point[], k: Metric) {
+  const av = average(a, k),
+    bv = average(b, k),
+    delta = av != null && bv != null ? av - bv : null;
+  return {
+    av,
+    bv,
+    delta,
+    pct:
+      delta != null && bv != null && bv !== 0
+        ? (delta / Math.abs(bv)) * 100
+        : null,
+  };
+}

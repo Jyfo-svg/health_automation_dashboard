@@ -1,0 +1,151 @@
+import { DatabaseSync } from "node:sqlite";
+import { mkdirSync } from "node:fs";
+import {
+  columns,
+  defaults,
+  validDate,
+  type Daily,
+  type Log,
+  type Table,
+  type Source,
+  type Settings,
+} from "../src/types/health";
+mkdirSync("data", { recursive: true });
+export const db = new DatabaseSync(process.env.HEALTH_DB ?? "data/health.db");
+db.exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000");
+export const tables = Object.keys(columns) as Table[];
+const stringFields = new Set(["start_time", "type", "bed_time", "wake_time"]);
+for (const t of tables) {
+  const fields = columns[t].map(
+    (k) =>
+      k +
+      " " +
+      (stringFields.has(k) ? "TEXT" : "REAL") +
+      (t === "workouts" && stringFields.has(k) ? " NOT NULL" : ""),
+  );
+  db.exec(
+    `CREATE TABLE IF NOT EXISTS ${t} (${t === "workouts" ? "id INTEGER PRIMARY KEY, date TEXT NOT NULL" : "date TEXT PRIMARY KEY"}, ${fields}, source TEXT NOT NULL DEFAULT 'adb' CHECK(source IN ('adb','manual','demo')), updated_at TEXT DEFAULT CURRENT_TIMESTAMP ${t === "workouts" ? ", UNIQUE(date,start_time,type)" : ""})`,
+  );
+  const existing = new Set(
+    db
+      .prepare(`PRAGMA table_info(${t})`)
+      .all()
+      .map((row) => String(row.name)),
+  );
+  for (const field of columns[t]) {
+    if (!existing.has(field))
+      db.exec(
+        `ALTER TABLE ${t} ADD COLUMN ${field} ${stringFields.has(field) ? "TEXT" : "REAL"}`,
+      );
+  }
+}
+db.exec(
+  "CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS sync_logs(id INTEGER PRIMARY KEY,started_at TEXT NOT NULL,finished_at TEXT,status TEXT NOT NULL,trigger_type TEXT NOT NULL,summary TEXT NOT NULL,details TEXT NOT NULL)",
+);
+export function transaction<T>(fn: () => T) {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const r = fn();
+    db.exec("COMMIT");
+    return r;
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}
+export function putSetting(k: string, v: unknown) {
+  db.prepare(
+    "INSERT INTO settings VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+  ).run(k, JSON.stringify(v));
+}
+export function settings(): Settings {
+  return {
+    ...defaults,
+    ...Object.fromEntries(
+      db
+        .prepare("SELECT * FROM settings")
+        .all()
+        .filter((r) => Object.hasOwn(defaults, String(r.key)))
+        .map((r) => [r.key, JSON.parse(String(r.value))]),
+    ),
+  };
+}
+export function upsert(
+  table: Table,
+  date: string,
+  data: Record<string, unknown>,
+  source: Source,
+) {
+  if (
+    !tables.includes(table) ||
+    !validDate(date) ||
+    !data ||
+    typeof data !== "object"
+  )
+    throw Error("日期或记录类型无效");
+  const keys = Object.keys(data),
+    allowed: readonly string[] = columns[table];
+  if (!keys.length || keys.some((k) => !allowed.includes(k)))
+    throw Error("请填写有效的记录字段");
+  for (const k of keys) {
+    const v = data[k];
+    if (
+      stringFields.has(k)
+        ? typeof v !== "string" ||
+          (k === "type"
+            ? !v.trim() || v.length > 80
+            : !/^([01]\d|2[0-3]):[0-5]\d$/.test(v))
+        : typeof v !== "number" ||
+          !Number.isFinite(v) ||
+          v < 0 ||
+          (k === "score" && v > 100)
+    )
+      throw Error("字段值无效 " + k);
+  }
+  if (table === "workouts" && (!data.type || !data.start_time))
+    throw Error("运动项目和开始时间必填");
+  const conflict = table === "workouts" ? "date,start_time,type" : "date";
+  // A first real observation replaces synthetic fields, including those it did not observe.
+  const updates = allowed.map(
+    (k) =>
+      k +
+      "=" +
+      (keys.includes(k)
+        ? "excluded." + k
+        : `CASE WHEN ${table}.source='demo' AND excluded.source!='demo' THEN NULL ELSE ${table}.${k} END`),
+  );
+  db.prepare(
+    `INSERT INTO ${table}(date,${keys},source) VALUES(${Array(keys.length + 2).fill("?")}) ON CONFLICT(${conflict}) DO UPDATE SET ${updates},source=excluded.source,updated_at=CURRENT_TIMESTAMP WHERE excluded.source!='demo' OR ${table}.source='demo'`,
+  ).run(date, ...keys.map((k) => data[k] as string | number), source);
+}
+export function records(start: string, end: string): Daily[] {
+  const days = new Map<string, Daily>();
+  for (const table of tables)
+    for (const row of db
+      .prepare(
+        `SELECT * FROM ${table} WHERE date BETWEEN ? AND ? ORDER BY date${table === "workouts" ? ",start_time" : ""}`,
+      )
+      .all(start, end)) {
+      const date = String(row.date),
+        d = days.get(date) ?? ({ date, workouts: [] } as Daily);
+      days.set(date, d);
+      if (table === "workouts")
+        d.workouts.push(row as unknown as Daily["workouts"][number]);
+      else Object.assign(d, { [table]: row });
+    }
+  return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+export function clearDemo() {
+  for (const t of tables)
+    db.prepare(`DELETE FROM ${t} WHERE source='demo'`).run();
+}
+export function logs() {
+  return db
+    .prepare("SELECT * FROM sync_logs ORDER BY id DESC LIMIT 25")
+    .all() as unknown as Log[];
+}
+export function hasDemo() {
+  return tables.some((t) =>
+    db.prepare(`SELECT 1 FROM ${t} WHERE source='demo' LIMIT 1`).get(),
+  );
+}
