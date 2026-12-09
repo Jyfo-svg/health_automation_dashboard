@@ -1,5 +1,7 @@
 # 脉序 · 华为手环健康数据工作台
 
+> **在线可视化看板**：[https://jyfo-svg.github.io/health_automation_dashboard/](https://jyfo-svg.github.io/health_automation_dashboard/)
+
 Windows 本地采集与分析应用。主手机负责蓝牙同步，电脑通过 MuMu 模拟器 12 中登录同一账号的华为运动健康 App 读取云端看板。账号登录由用户在模拟器内完成。
 
 ## 启动
