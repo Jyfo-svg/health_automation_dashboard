@@ -1,0 +1,98 @@
+{
+  "exportedAt": "2026-12-09T14:56:19.486Z",
+  "hasDemo": false,
+  "records": [
+    {
+      "date": "2026-06-27",
+      "workouts": [],
+      "daily_diet": {
+        "date": "2026-06-27",
+        "intake_kcal": null,
+        "target_kcal": null,
+        "carbs_g": null,
+        "protein_g": null,
+        "fat_g": null,
+        "breakfast_kcal": 5,
+        "lunch_kcal": 8,
+        "dinner_kcal": 11,
+        "snack_kcal": 0,
+        "water_ml": null,
+        "source": "adb",
+        "updated_at": "2026-12-09 12:45:04"
+      }
+    },
+    {
+      "date": "2026-12-08",
+      "workouts": [
+        {
+          "id": 46,
+          "date": "2026-12-08",
+          "start_time": "16:30",
+          "type": "自由训练",
+          "duration_minutes": 75.3,
+          "distance_km": null,
+          "kcal": 491,
+          "avg_bpm": 123,
+          "max_bpm": null,
+          "source": "adb",
+          "updated_at": "2026-12-09 14:47:46"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "workouts": [],
+      "daily_sleep": {
+        "date": "2026-12-09",
+        "score": 79,
+        "total_minutes": 419,
+        "deep_minutes": 77,
+        "light_minutes": 231,
+        "rem_minutes": 47,
+        "awake_minutes": null,
+        "bed_time": null,
+        "wake_time": null,
+        "source": "adb",
+        "updated_at": "2026-12-09 14:47:46",
+        "awake_count": 1
+      },
+      "daily_heart_rate": {
+        "date": "2026-12-09",
+        "resting_bpm": 44,
+        "avg_bpm": null,
+        "min_bpm": 43,
+        "max_bpm": 99,
+        "fat_burn_minutes": null,
+        "cardio_minutes": null,
+        "source": "adb",
+        "updated_at": "2026-12-09 14:47:46"
+      },
+      "daily_activity": {
+        "date": "2026-12-09",
+        "steps": 3159,
+        "distance_km": null,
+        "active_kcal": 93,
+        "total_kcal": 1873,
+        "active_minutes": null,
+        "standing_hours": null,
+        "source": "adb",
+        "updated_at": "2026-12-09 14:47:46"
+      },
+      "daily_diet": {
+        "date": "2026-12-09",
+        "intake_kcal": 1649,
+        "target_kcal": null,
+        "carbs_g": 221,
+        "protein_g": 86,
+        "fat_g": 47,
+        "breakfast_kcal": 151,
+        "lunch_kcal": 697,
+        "dinner_kcal": null,
+        "snack_kcal": null,
+        "water_ml": null,
+        "source": "adb",
+        "updated_at": "2026-12-09 14:47:46"
+      }
+    }
+  ]
+}
