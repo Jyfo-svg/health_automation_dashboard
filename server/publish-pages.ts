@@ -19,13 +19,20 @@ export function publishSnapshotToGitHub(): { pushed: boolean; message: string } 
     };
   }
   try {
+    // A local scheduled sync must not publish unrelated pending project commits.
+    const ahead = git("log", "--format=", "--name-only", "@{upstream}..HEAD").split(/\s+/).filter(Boolean);
+    if (ahead.some(path => path !== "public/data/health-snapshot.json"))
+      return { pushed: false, message: "存在尚未发布的项目提交，快照已保存在本机" };
     git("add", "public/data/health-snapshot.json");
     const status = git("status", "--porcelain", "public/data/health-snapshot.json");
     if (!status) {
-      return { pushed: false, message: "快照内容无变化，跳过 GitHub 推送" };
+      if (Number(git("rev-list", "--count", "@{upstream}..HEAD")) === 0)
+        return { pushed: false, message: "快照内容无变化" };
+      git("push");
+      return { pushed: true, message: "已推送上次待发布提交" };
     }
     const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
-    git("commit", "-m", `chore: update health snapshot (${stamp})`);
+    git("commit", "--only", "-m", `chore: update health snapshot (${stamp})`, "--", "public/data/health-snapshot.json");
     git("push");
     return {
       pushed: true,

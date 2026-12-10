@@ -8,6 +8,7 @@ import {
   RadarChart,
 } from "echarts/charts";
 import {
+  DataZoomComponent,
   TooltipComponent,
   GridComponent,
   LegendComponent,
@@ -21,6 +22,7 @@ echarts.use([
   PieChart,
   ScatterChart,
   RadarChart,
+  DataZoomComponent,
   TooltipComponent,
   GridComponent,
   LegendComponent,

@@ -1,5 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
-import { mkdirSync } from "node:fs";
+import { addHistory, dailyTables } from "./history";
+import type { History } from "../src/types/history";
+import { existsSync, readFileSync, mkdirSync } from "node:fs";
 import {
   columns,
   defaults,
@@ -40,7 +42,7 @@ for (const t of tables) {
   }
 }
 db.exec(
-  "CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS sync_logs(id INTEGER PRIMARY KEY,started_at TEXT NOT NULL,finished_at TEXT,status TEXT NOT NULL,trigger_type TEXT NOT NULL,summary TEXT NOT NULL,details TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS daily_history(date TEXT PRIMARY KEY, payload TEXT NOT NULL); CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS sync_logs(id INTEGER PRIMARY KEY,started_at TEXT NOT NULL,finished_at TEXT,status TEXT NOT NULL,trigger_type TEXT NOT NULL,summary TEXT NOT NULL,details TEXT NOT NULL)",
 );
 export function transaction<T>(fn: () => T) {
   db.exec("BEGIN IMMEDIATE");
@@ -118,7 +120,10 @@ export function upsert(
     `INSERT INTO ${table}(date,${keys},source) VALUES(${Array(keys.length + 2).fill("?")}) ON CONFLICT(${conflict}) DO UPDATE SET ${updates},source=excluded.source,updated_at=CURRENT_TIMESTAMP WHERE excluded.source!='demo' OR ${table}.source='demo'`,
   ).run(date, ...keys.map((k) => data[k] as string | number), source);
 }
-export function records(start: string, end: string): Daily[] {
+export function saveHistory(date: string, h: History) {
+  db.prepare("INSERT INTO daily_history VALUES(?,?) ON CONFLICT(date) DO UPDATE SET payload=excluded.payload WHERE payload<>excluded.payload").run(date, JSON.stringify(h));
+}
+export function liveRecords(start: string, end: string): Daily[] {
   const days = new Map<string, Daily>();
   for (const table of tables)
     for (const row of db
@@ -134,6 +139,51 @@ export function records(start: string, end: string): Daily[] {
       else Object.assign(d, { [table]: row });
     }
   return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+export function records(start: string, end: string): Daily[] {
+  const days = new Map(liveRecords(start, end).map(d => [d.date, d]));
+  for (const row of db.prepare("SELECT date,payload FROM daily_history WHERE date BETWEEN ? AND ?").all(start,end)) {
+    const date = String(row.date);
+    days.set(date, addHistory(days.get(date) ?? {date, workouts: []}, JSON.parse(String(row.payload))));
+  }
+  return [...days.values()].sort((a,b) => a.date.localeCompare(b.date));
+}
+
+// Restore missing real observations when a published snapshot reaches a fresh or partial database.
+export function restoreSnapshot(days: Daily[]) {
+  for (const day of days) {
+    if (!validDate(day.date) || !Array.isArray(day.workouts)) throw Error("快照日期或运动列表无效");
+    if (day.history) {
+      const current = db.prepare("SELECT payload FROM daily_history WHERE date=?").get(day.date);
+      saveHistory(day.date, { ...day.history, ...(current ? JSON.parse(String(current.payload)) : {}) });
+    }
+    for (const table of [...dailyTables, "workouts"] as const) {
+      const rows = table === "workouts" ? day.workouts : [day[table]];
+      for (const row of rows) {
+        if (!row || row.source === "csv" || row.source === "demo") continue;
+        const values = row as Record<string, unknown>;
+        const current = table === "workouts"
+          ? db.prepare("SELECT * FROM workouts WHERE date=? AND start_time=? AND type=?").get(day.date, String(values.start_time), String(values.type))
+          : db.prepare(`SELECT * FROM ${table} WHERE date=?`).get(day.date);
+        const fromCsv = new Set("csv_fields" in row ? row.csv_fields : []);
+        const data = Object.fromEntries(columns[table].filter(k => !fromCsv.has(k) && values[k] != null &&
+          (!current || current.source === "demo" || current[k] == null)).map(k => [k, values[k]]));
+        if (Object.keys(data).length) {
+          if (table === "workouts") Object.assign(data, {start_time: values.start_time, type: values.type});
+          upsert(table, day.date, data, row.source);
+        }
+      }
+    }
+  }
+}
+export const snapshotPath = "public/data/health-snapshot.json";
+if (!process.env.HEALTH_DB && existsSync(snapshotPath)) {
+  transaction(() => {
+    const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
+    restoreSnapshot(snapshot.records);
+    if (snapshot.records.some((d: Daily) => d.history || dailyTables.some(t => d[t] && d[t]?.source !== "demo") || d.workouts.some(w => w.source !== "demo")))
+      putSetting("initialized", true);
+  });
 }
 export function clearDemo() {
   for (const t of tables)

@@ -1,3 +1,4 @@
+import type { History } from "./history";
 export const columns = {
   daily_sleep: [
     "score",
@@ -9,6 +10,8 @@ export const columns = {
     "awake_count",
     "bed_time",
     "wake_time",
+    "night_minutes", "nap_minutes", "latency_minutes", "efficiency_pct",
+    "sleep_hrv", "sleep_resp", "sleep_bpm", "sleep_spo2", "continuity_score",
   ],
   daily_heart_rate: [
     "resting_bpm",
@@ -16,7 +19,7 @@ export const columns = {
     "min_bpm",
     "max_bpm",
     "fat_burn_minutes",
-    "cardio_minutes",
+    "cardio_minutes", "hr_samples",
   ],
   daily_activity: [
     "steps",
@@ -24,7 +27,7 @@ export const columns = {
     "active_kcal",
     "total_kcal",
     "active_minutes",
-    "standing_hours",
+    "standing_hours", "moderate_minutes", "activity_hours", "ring_kcal",
   ],
   workouts: [
     "start_time",
@@ -45,7 +48,7 @@ export const columns = {
     "lunch_kcal",
     "dinner_kcal",
     "snack_kcal",
-    "water_ml",
+    "water_ml", "resting_kcal",
   ],
 } as const;
 export type Table = keyof typeof columns;
@@ -57,8 +60,9 @@ export type Fields<T extends Table> = {
 };
 export type Daily = {
   date: string;
+  history?: History;
   workouts: (Fields<"workouts"> & { source: Source })[];
-} & { [T in Exclude<Table, "workouts">]?: Fields<T> & { source: Source } };
+} & { [T in Exclude<Table, "workouts">]?: Fields<T> & { source: Source | "csv"; csv_fields?: string[] } };
 export const defaults = {
   mumuInstallDir: "",
   adbAddress: "127.0.0.1:16384",

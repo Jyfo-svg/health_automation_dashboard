@@ -29,7 +29,7 @@ const cards = [
     /^(饮食记录|饮食|热量缺口|饮食日记|体重管理)(?:$|\s|\d)/,
   ],
 ] as const;
-export function startSync(trigger: "manual" | "scheduled") {
+export function startSync(trigger: "manual" | "scheduled", publish = publishSnapshotToGitHub) {
   if (running) throw Error("已有同步任务正在运行");
   const id = Number(
     db
@@ -39,12 +39,12 @@ export function startSync(trigger: "manual" | "scheduled") {
       .run(new Date().toISOString(), trigger).lastInsertRowid,
   );
   running = true;
-  void collect(id).finally(() => {
+  void collect(id, publish).finally(() => {
     running = false;
   });
   return id;
 }
-async function collect(id: number) {
+async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
   const client = new AdbClient(settings()),
     notes: string[] = [],
     pending: {
@@ -385,10 +385,8 @@ async function collect(id: number) {
     transaction(() =>
       pending.forEach((r) => upsert(r.table, r.date, r.data, "adb")),
     );
-    try {
-      const pub = publishSnapshotToGitHub();
-      if (pub.pushed) note(pub.message);
-    } catch {}
+    const publication = publish();
+    note(publication.message);
     note(
       "已写入 " +
         pending.length +

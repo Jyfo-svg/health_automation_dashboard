@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { historyColumns } from "../types/history";
 import { columns, day, type Table } from "../types/health";
 import { Modal } from "./Modal";
 import { api } from "../utils/api";
 const names: Record<string, string> = {
+  ...historyColumns,
   score: "睡眠得分",
   total_minutes: "睡眠总时长 (分)",
   deep_minutes: "深睡 (分)",

@@ -30,6 +30,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Typecheck and verify history merging
+        run: |
+          npx --no-install tsc --noEmit
+          npm run verify:history
+
       - name: Build static Pages bundle
         run: npm run build:pages
 

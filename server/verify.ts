@@ -115,6 +115,8 @@ const expandedSleep = fixture([
   ["清醒次数", "2次"],
 ]);
 assert.equal(parsePage("sleep", fixture([["夜间睡眠", "5小时55分钟"],["总睡眠", "6小时59分钟｜零星小睡1小时4分钟"]])).total_minutes, 419);
+assert.deepEqual(parsePage("sleep",fixture([["睡眠平均心率变异性","63毫秒"],["睡眠效率","95%"],["零星小睡","12分钟"]])),
+  {sleep_hrv:63,efficiency_pct:95,nap_minutes:12});
 assert.equal(parsePage("diet", fixture([["蛋白质", "86克21%"]])).protein_g, 86);
 assert.equal(parsePage("sleep", expandedSleep).score, 79);
 assert.equal(parsePage("sleep", expandedSleep).awake_count, 2);
@@ -294,7 +296,9 @@ assert.equal(
   null,
 );
 // Exercise the same scheduled/manual entry point with a simulated device transport.
-const { startSync } = await import("./collector/syncRunner");
+const { startSync: runSync } = await import("./collector/syncRunner");
+const startSync = (trigger: "manual" | "scheduled") =>
+  runSync(trigger, () => ({pushed:false,message:"测试快照已隔离"}));
 const { logs } = await import("./db");
 const home = fixture([
   ["健康", ""],

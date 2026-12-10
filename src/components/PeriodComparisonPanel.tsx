@@ -10,10 +10,12 @@ import {
   type Point,
 } from "../utils/analytics";
 import { EChartBox, colors } from "./EChartBox";
-const range = (n: number) => [day(1 - n), day(), day(1 - 2 * n), day(-n)];
+const range = (n: number, end: Date) => [day(1 - n,end), day(0,end), day(1 - 2 * n,end), day(-n,end)];
 export default function PeriodComparisonPanel({ points }: { points: Point[] }) {
-  const [dates, D] = useState(range(7)),
+  const latest = new Date((points.at(-1)?.date ?? day()) + "T12:00:00");
+  const [customDates, D] = useState(range(7, latest)),
     [mode, M] = useState("7");
+  const dates = mode === "custom" ? customDates : range(+mode,latest);
   const [a, b] = [0, 2].map((i) =>
     points.filter((p) => p.date >= dates[i] && p.date <= dates[i + 1]),
   );
@@ -76,7 +78,7 @@ export default function PeriodComparisonPanel({ points }: { points: Point[] }) {
           value={mode}
           onChange={(e) => {
             M(e.target.value);
-            if (e.target.value !== "custom") D(range(+e.target.value));
+            if (e.target.value === "custom") D(dates);
           }}
         >
           {[7, 14, 30].map((n) => (
@@ -127,7 +129,7 @@ export default function PeriodComparisonPanel({ points }: { points: Point[] }) {
           </div>
           <div className="cmp-grid">
             {metricKeys
-              .filter((k) => k !== "max_bpm" && k !== "avg_bpm")
+              .filter((k) => ["steps","active_kcal","score","total_minutes","deep_minutes","resting_bpm","exercise","intake_kcal","deficit","protein_g"].includes(k))
               .map((k) => {
                 const c = compare(a, b, k),
                   sign = (c.delta ?? 0) * metrics[k][2];

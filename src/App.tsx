@@ -25,6 +25,7 @@ import {
 import { day, type Daily, type Log } from "./types/health";
 import {
   aggregate,
+  calendarPoints,
   flatten,
   average,
   num,
@@ -33,6 +34,7 @@ import {
 import { api, isStaticMode, loadStaticSnapshot } from "./utils/api";
 import MultiMetricExplorer from "./components/MultiMetricExplorer";
 import PeriodComparisonPanel from "./components/PeriodComparisonPanel";
+import HistoryTrends from "./components/HistoryTrends";
 import DomainCharts, { type Domain } from "./components/DomainCharts";
 import ManualEntryModal from "./components/ManualEntryModal";
 import EmulatorSyncModal from "./components/EmulatorSyncModal";
@@ -41,6 +43,7 @@ const sections = [
   ["overview", "核心指标总览", LayoutDashboard],
   ["explore", "多指标关联分析", ChartNoAxesCombined],
   ["compare", "双周期历史对比", Radar],
+  ["history", "历史指标趋势", ChartNoAxesCombined],
   ["sleep", "睡眠结构", Moon],
   ["heart", "心率区间", HeartPulse],
   ["sport", "运动消耗与明细", Footprints],
@@ -122,9 +125,9 @@ export default function App() {
   const [rows, R] = useState<Daily[]>([]),
     [demo, D] = useState(false),
     [ready, Ready] = useState(false),
-    [windowN, W] = useState("14"),
-    [start, S] = useState(day(-13)),
-    [end, E] = useState(day()),
+    [windowN, W] = useState("30"),
+    [customStart, S] = useState(day(-29)),
+    [customEnd, E] = useState(day()),
     [grain, G] = useState("day"),
     [modules, M] = useState(stored),
     [configure, C] = useState(false),
@@ -210,10 +213,14 @@ export default function App() {
       Y(false);
     }
   }
+  const first = rows[0]?.date ?? day(), last = rows.at(-1)?.date ?? day();
+  const end = windowN === "custom" ? customEnd : last;
+  const start = windowN === "custom" ? customStart : windowN === "all" ? first : day(1-Number(windowN),new Date(last+"T12:00:00"));
   const all = rows.map(flatten),
     filtered = rows.filter((r) => r.date >= start && r.date <= end),
     points = filtered.map(flatten),
-    chart = aggregate(points, grain);
+    timeline = calendarPoints(points, start < first ? first : start, end > last ? last : end),
+    chart = aggregate(timeline, grain);
   function jump(id: string) {
     if (!modules.includes(id)) M([...modules, id]);
     A(id);
@@ -279,13 +286,13 @@ export default function App() {
           ))}
         </nav>
         <div className="side-bottom">
-          <button onClick={() => Q("emu")}>
+          {!isStaticMode && <button onClick={() => Q("emu")}>
             <Settings2 />
             自动化配置
-          </button>
+          </button>}
           <div className="dbstatus">
             <span className="dot" />
-            {ready ? "本地数据库已连接" : "等待本地服务"}
+            {isStaticMode ? (ready ? "历史快照已加载" : "等待读取快照") : (ready ? "本地数据库已连接" : "等待本地服务")}
           </div>
         </div>
       </aside>
@@ -378,19 +385,19 @@ export default function App() {
                 统计区间
               </span>
               <div className="seg">
-                {["7", "14", "30", "60", "custom"].map((n) => (
+                {["7", "14", "30", "60", "90", "365", "all", "custom"].map((n) => (
                   <button
                     key={n}
                     className={windowN === n ? "on" : ""}
                     onClick={() => {
                       W(n);
-                      if (n !== "custom") {
-                        S(day(1 - Number(n)));
-                        E(day());
+                      if (n === "custom") {
+                        S(start < first ? first : start);
+                        E(end);
                       }
                     }}
                   >
-                    {n === "custom" ? "自定义" : "近" + n + "天"}
+                    {n === "custom" ? "自定义" : n === "all" ? "全部" : "近" + n + "天"}
                   </button>
                 ))}
               </div>
@@ -419,14 +426,16 @@ export default function App() {
               <input
                 aria-label="开始日期"
                 type="date"
-                value={start}
+                value={customStart}
+                min={first} max={customEnd || last}
                 onChange={(e) => S(e.target.value)}
               />
               至
               <input
                 aria-label="结束日期"
                 type="date"
-                value={end}
+                value={customEnd}
+                min={customStart || first} max={last}
                 onChange={(e) => E(e.target.value)}
               />
             </div>
@@ -470,15 +479,16 @@ export default function App() {
                   : "正在读取本地数据…"}
             </p>
           )}
-          {modules.includes("overview") && <Overview points={points} />}
+          {modules.includes("overview") && <Overview points={timeline} />}
           {modules.includes("explore") && (
             <MultiMetricExplorer points={chart} />
           )}
           {modules.includes("compare") && (
             <PeriodComparisonPanel points={all} />
           )}
+          {modules.includes("history") && <HistoryTrends chart={chart} days={timeline} />}
           {sections
-            .slice(3)
+            .slice(4)
             .filter(([id]) => modules.includes(id))
             .map(([id]) => (
               <DomainCharts

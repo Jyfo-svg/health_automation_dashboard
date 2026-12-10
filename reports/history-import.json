@@ -1,0 +1,604 @@
+{
+  "file": "华为健康每日总表.csv",
+  "sha256": "ef161b3f2928dfc699e380ff8e054d048a8a1dc418ce45e8aa6cefbec883bf7f",
+  "encoding": "UTF-8",
+  "rows": 377,
+  "dates": 377,
+  "start": "2025-11-10",
+  "end": "2026-11-21",
+  "missingCalendarDays": 0,
+  "duplicateRows": 0,
+  "inserted": 377,
+  "extended": 0,
+  "unchanged": 0,
+  "overlap": 1,
+  "matched": 0,
+  "conflictCount": 2,
+  "conflicts": [
+    {
+      "date": "2026-06-27",
+      "field": "daily_activity.total_kcal",
+      "csv": 2482,
+      "retained": 2515,
+      "source": "adb"
+    },
+    {
+      "date": "2026-06-27",
+      "field": "daily_diet.intake_kcal",
+      "csv": 2546,
+      "retained": 2077,
+      "source": "adb"
+    }
+  ],
+  "verifiedCells": 20319,
+  "profile": {
+    "sleep_hours": {
+      "column": "睡眠总时长（小时，含小睡）",
+      "type": "number",
+      "destination": "history.sleep_hours",
+      "present": 368,
+      "missing": 9,
+      "zero": 0,
+      "min": 1.35,
+      "max": 11.583
+    },
+    "night_minutes": {
+      "column": "夜间睡眠时长（分钟）",
+      "type": "number",
+      "destination": "history.night_minutes",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": 209,
+      "max": 645
+    },
+    "deep_minutes": {
+      "column": "深睡时长（分钟）",
+      "type": "number",
+      "destination": "history.deep_minutes",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": 30,
+      "max": 222
+    },
+    "light_minutes": {
+      "column": "浅睡时长（分钟）",
+      "type": "number",
+      "destination": "history.light_minutes",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": 111,
+      "max": 389
+    },
+    "rem_minutes": {
+      "column": "REM时长（分钟）",
+      "type": "number",
+      "destination": "history.rem_minutes",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": 20,
+      "max": 134
+    },
+    "nap_minutes": {
+      "column": "零星小睡时长（分钟）",
+      "type": "number",
+      "destination": "history.nap_minutes",
+      "present": 368,
+      "missing": 9,
+      "zero": 67,
+      "min": 0,
+      "max": 364
+    },
+    "awake_minutes": {
+      "column": "夜间清醒时长（分钟）",
+      "type": "number",
+      "destination": "history.awake_minutes",
+      "present": 363,
+      "missing": 14,
+      "zero": 6,
+      "min": 0,
+      "max": 113
+    },
+    "awake_count": {
+      "column": "夜间清醒次数（次）",
+      "type": "number",
+      "destination": "history.awake_count",
+      "present": 363,
+      "missing": 14,
+      "zero": 6,
+      "min": 0,
+      "max": 6
+    },
+    "deep_pct": {
+      "column": "深睡比例（%）",
+      "type": "number",
+      "destination": "history.deep_pct",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": 9.856,
+      "max": 44.286
+    },
+    "light_pct": {
+      "column": "浅睡比例（%）",
+      "type": "number",
+      "destination": "history.light_pct",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": 35.691,
+      "max": 79.607
+    },
+    "rem_pct": {
+      "column": "REM比例（%）",
+      "type": "number",
+      "destination": "history.rem_pct",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": 5.51,
+      "max": 28.03
+    },
+    "bed_at": {
+      "column": "入睡时间",
+      "type": "local datetime",
+      "destination": "history.bed_at",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": null,
+      "max": null
+    },
+    "wake_at": {
+      "column": "醒来时间",
+      "type": "local datetime",
+      "destination": "history.wake_at",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": null,
+      "max": null
+    },
+    "latency_minutes": {
+      "column": "入睡潜伏期（分钟）",
+      "type": "number",
+      "destination": "history.latency_minutes",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": 3,
+      "max": 108
+    },
+    "efficiency_pct": {
+      "column": "睡眠效率（%）",
+      "type": "number",
+      "destination": "history.efficiency_pct",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": 68,
+      "max": 99
+    },
+    "score": {
+      "column": "睡眠评分（分）",
+      "type": "number",
+      "destination": "history.score",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": 49,
+      "max": 92
+    },
+    "continuity_score": {
+      "column": "深睡连续性（分）",
+      "type": "number",
+      "destination": "history.continuity_score",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": 60,
+      "max": 100
+    },
+    "sleep_bpm": {
+      "column": "睡眠平均心率（次/分）",
+      "type": "number",
+      "destination": "history.sleep_bpm",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": 43,
+      "max": 63
+    },
+    "sleep_resp": {
+      "column": "睡眠平均呼吸率（次/分）",
+      "type": "number",
+      "destination": "history.sleep_resp",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": 14,
+      "max": 17
+    },
+    "sleep_spo2": {
+      "column": "睡眠平均血氧饱和度（%）",
+      "type": "number",
+      "destination": "history.sleep_spo2",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": 97,
+      "max": 98
+    },
+    "sleep_hrv": {
+      "column": "睡眠平均心率变异性（毫秒）",
+      "type": "number",
+      "destination": "history.sleep_hrv",
+      "present": 363,
+      "missing": 14,
+      "zero": 0,
+      "min": 41,
+      "max": 102
+    },
+    "sleep_type": {
+      "column": "睡眠记录类型",
+      "type": "text",
+      "destination": "history.sleep_type",
+      "present": 368,
+      "missing": 9,
+      "zero": 0,
+      "min": null,
+      "max": null
+    },
+    "max_bpm": {
+      "column": "动态最大心率（次/分）",
+      "type": "number",
+      "destination": "history.max_bpm",
+      "present": 368,
+      "missing": 9,
+      "zero": 0,
+      "min": 95,
+      "max": 191
+    },
+    "min_bpm": {
+      "column": "动态最小心率（次/分）",
+      "type": "number",
+      "destination": "history.min_bpm",
+      "present": 368,
+      "missing": 9,
+      "zero": 0,
+      "min": 37,
+      "max": 51
+    },
+    "avg_bpm": {
+      "column": "动态平均心率（次/分）",
+      "type": "number",
+      "destination": "history.avg_bpm",
+      "present": 368,
+      "missing": 9,
+      "zero": 0,
+      "min": 53.444,
+      "max": 123.879
+    },
+    "resting_bpm": {
+      "column": "静息心率（次/分）",
+      "type": "number",
+      "destination": "history.resting_bpm",
+      "present": 368,
+      "missing": 9,
+      "zero": 0,
+      "min": 42,
+      "max": 58
+    },
+    "hr_samples": {
+      "column": "动态心率有效采样数（个）",
+      "type": "number",
+      "destination": "history.hr_samples",
+      "present": 368,
+      "missing": 9,
+      "zero": 0,
+      "min": 139,
+      "max": 917
+    },
+    "steps": {
+      "column": "步数（步）",
+      "type": "number",
+      "destination": "history.steps",
+      "present": 368,
+      "missing": 9,
+      "zero": 0,
+      "min": 743,
+      "max": 35412
+    },
+    "moderate_minutes": {
+      "column": "中高强度活动时长（分钟）",
+      "type": "number",
+      "destination": "history.moderate_minutes",
+      "present": 368,
+      "missing": 9,
+      "zero": 29,
+      "min": 0,
+      "max": 152
+    },
+    "activity_hours": {
+      "column": "活动小时数（小时）",
+      "type": "number",
+      "destination": "history.activity_hours",
+      "present": 368,
+      "missing": 9,
+      "zero": 0,
+      "min": 1,
+      "max": 18
+    },
+    "ring_kcal": {
+      "column": "活动圆环消耗（kcal）",
+      "type": "number",
+      "destination": "history.ring_kcal",
+      "present": 368,
+      "missing": 9,
+      "zero": 0,
+      "min": 21.94,
+      "max": 3695.194
+    },
+    "workout_count": {
+      "column": "运动记录次数（次）",
+      "type": "number",
+      "destination": "history.workout_count",
+      "present": 368,
+      "missing": 9,
+      "zero": 136,
+      "min": 0,
+      "max": 2
+    },
+    "workout_types": {
+      "column": "运动类型",
+      "type": "text",
+      "destination": "history.workout_types",
+      "present": 232,
+      "missing": 145,
+      "zero": 0,
+      "min": null,
+      "max": null
+    },
+    "workout_minutes": {
+      "column": "运动记录总时长（分钟）",
+      "type": "number",
+      "destination": "history.workout_minutes",
+      "present": 368,
+      "missing": 9,
+      "zero": 136,
+      "min": 0,
+      "max": 145.117
+    },
+    "workout_kcal": {
+      "column": "运动记录消耗（kcal）",
+      "type": "number",
+      "destination": "history.workout_kcal",
+      "present": 368,
+      "missing": 9,
+      "zero": 136,
+      "min": 0,
+      "max": 815
+    },
+    "workout_max_bpm": {
+      "column": "运动记录最高心率（次/分）",
+      "type": "number",
+      "destination": "history.workout_max_bpm",
+      "present": 232,
+      "missing": 145,
+      "zero": 0,
+      "min": 97,
+      "max": 191
+    },
+    "run_count": {
+      "column": "户外跑步次数（次）",
+      "type": "number",
+      "destination": "history.run_count",
+      "present": 368,
+      "missing": 9,
+      "zero": 322,
+      "min": 0,
+      "max": 1
+    },
+    "run_minutes": {
+      "column": "户外跑步时长（分钟）",
+      "type": "number",
+      "destination": "history.run_minutes",
+      "present": 368,
+      "missing": 9,
+      "zero": 322,
+      "min": 0,
+      "max": 32.214
+    },
+    "training_count": {
+      "column": "自由训练次数（次）",
+      "type": "number",
+      "destination": "history.training_count",
+      "present": 368,
+      "missing": 9,
+      "zero": 174,
+      "min": 0,
+      "max": 1
+    },
+    "training_minutes": {
+      "column": "自由训练时长（分钟）",
+      "type": "number",
+      "destination": "history.training_minutes",
+      "present": 368,
+      "missing": 9,
+      "zero": 174,
+      "min": 0,
+      "max": 140.167
+    },
+    "badminton_count": {
+      "column": "羽毛球次数（次）",
+      "type": "number",
+      "destination": "history.badminton_count",
+      "present": 368,
+      "missing": 9,
+      "zero": 366,
+      "min": 0,
+      "max": 1
+    },
+    "badminton_minutes": {
+      "column": "羽毛球时长（分钟）",
+      "type": "number",
+      "destination": "history.badminton_minutes",
+      "present": 368,
+      "missing": 9,
+      "zero": 366,
+      "min": 0,
+      "max": 55.033
+    },
+    "basketball_count": {
+      "column": "篮球次数（次）",
+      "type": "number",
+      "destination": "history.basketball_count",
+      "present": 368,
+      "missing": 9,
+      "zero": 364,
+      "min": 0,
+      "max": 1
+    },
+    "basketball_minutes": {
+      "column": "篮球时长（分钟）",
+      "type": "number",
+      "destination": "history.basketball_minutes",
+      "present": 368,
+      "missing": 9,
+      "zero": 364,
+      "min": 0,
+      "max": 70.067
+    },
+    "run_km": {
+      "column": "户外跑步距离（公里）",
+      "type": "number",
+      "destination": "history.run_km",
+      "present": 368,
+      "missing": 9,
+      "zero": 322,
+      "min": 0,
+      "max": 5.199
+    },
+    "intake_kcal": {
+      "column": "总摄入热量（kcal）",
+      "type": "number",
+      "destination": "history.intake_kcal",
+      "present": 375,
+      "missing": 2,
+      "zero": 0,
+      "min": 938,
+      "max": 3395
+    },
+    "resting_kcal": {
+      "column": "静息消耗（kcal）",
+      "type": "number",
+      "destination": "history.resting_kcal",
+      "present": 375,
+      "missing": 2,
+      "zero": 0,
+      "min": 1805,
+      "max": 1880
+    },
+    "active_kcal": {
+      "column": "活动消耗（kcal）",
+      "type": "number",
+      "destination": "history.active_kcal",
+      "present": 376,
+      "missing": 1,
+      "zero": 0,
+      "min": 22,
+      "max": 3695
+    },
+    "total_kcal": {
+      "column": "总消耗（kcal）",
+      "type": "number",
+      "destination": "history.total_kcal",
+      "present": 375,
+      "missing": 2,
+      "zero": 0,
+      "min": 1863,
+      "max": 5570
+    },
+    "balance_kcal": {
+      "column": "热量盈余或赤字（kcal）",
+      "type": "number",
+      "destination": "history.balance_kcal",
+      "present": 375,
+      "missing": 2,
+      "zero": 0,
+      "min": -3960,
+      "max": 1178
+    },
+    "carbs_g": {
+      "column": "碳水化合物摄入（g）",
+      "type": "number",
+      "destination": "history.carbs_g",
+      "present": 375,
+      "missing": 2,
+      "zero": 1,
+      "min": 0,
+      "max": 415.792
+    },
+    "protein_g": {
+      "column": "蛋白质摄入（g）",
+      "type": "number",
+      "destination": "history.protein_g",
+      "present": 375,
+      "missing": 2,
+      "zero": 1,
+      "min": 0,
+      "max": 229.784
+    },
+    "fat_g": {
+      "column": "脂肪摄入（g）",
+      "type": "number",
+      "destination": "history.fat_g",
+      "present": 375,
+      "missing": 2,
+      "zero": 1,
+      "min": 0,
+      "max": 154.971
+    },
+    "meals": {
+      "column": "饮食记录餐次数（次）",
+      "type": "number",
+      "destination": "history.meals",
+      "present": 375,
+      "missing": 2,
+      "zero": 0,
+      "min": 2,
+      "max": 6
+    },
+    "foods": {
+      "column": "食物记录条数（条）",
+      "type": "number",
+      "destination": "history.foods",
+      "present": 375,
+      "missing": 2,
+      "zero": 0,
+      "min": 3,
+      "max": 18
+    },
+    "missing_macro_foods": {
+      "column": "有热量但三大营养素均为零的条数（条）",
+      "type": "number",
+      "destination": "history.missing_macro_foods",
+      "present": 375,
+      "missing": 2,
+      "zero": 324,
+      "min": 0,
+      "max": 3
+    }
+  },
+  "snapshotDays": 380,
+  "quality": {
+    "partialMacroDays": 51,
+    "napOnlyDays": 5,
+    "sleepDurationMismatchDays": 0,
+    "energyBalanceMismatchDays": 0,
+    "heartRateOrderErrors": 0
+  }
+}

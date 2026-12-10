@@ -42,6 +42,7 @@ export default function DomainCharts({
   for (const w of workouts)
     if (w.type && w.kcal != null)
       share.set(w.type, (share.get(w.type) ?? 0) + w.kcal);
+  const partialMacroDays = rows.filter(d => Number(d.history?.missing_macro_foods) > 0).length;
   const macros = ["carbs_g", "protein_g", "fat_g"] as const;
   const pie =
     kind === "sport"
@@ -157,7 +158,7 @@ export default function DomainCharts({
         <EChartBox option={option} label={title} />
         {["sport", "diet"].includes(kind) && (
           <div className="pie">
-            <h3>{kind === "sport" ? "各项目热量占比" : "三大营养素供能比"}</h3>
+            <h3>{kind === "sport" ? "单次明细热量占比" : "三大营养素供能比"}</h3>
             {pie.some((p) => p.value > 0) ? (
               <EChartBox
                 height={200}
@@ -180,6 +181,7 @@ export default function DomainCharts({
             ) : (
               <small>暂无完整记录</small>
             )}
+            {kind === "diet" && partialMacroDays > 0 && <small>所选区间有 {partialMacroDays} 天含营养素缺项的食物，供能比按已记录克数计算。</small>}
           </div>
         )}
       </div>
@@ -195,6 +197,19 @@ export default function DomainCharts({
             次
           </p>
         )}
+      {kind === "sport" && rows.some(d => d.history?.workout_count != null) && (
+        <div>
+          <h3>每日运动汇总 · 分项目时长</h3>
+          <EChartBox label="分项目运动时长趋势" option={{
+            grid:{...grid,top:52}, legend:{textStyle:{color:"#9bacbe"}},
+            xAxis:xAxis(points.map(p => p.date)), yAxis:{...yAxis,name:"分钟"},
+            series:[series("run_minutes","户外跑步","bar",{stack:"minutes"}),
+              series("training_minutes","自由训练","bar",{stack:"minutes"}),
+              series("badminton_minutes","羽毛球","bar",{stack:"minutes"}),
+              series("basketball_minutes","篮球","bar",{stack:"minutes"})],
+          }}/>
+        </div>
+      )}
       {kind === "sport" && (
         <div className="table-wrap">
           <table>
@@ -229,7 +244,7 @@ export default function DomainCharts({
               ))}
             </tbody>
           </table>
-          {!workouts.length && <p>当前区间暂无运动记录</p>}
+          {!workouts.length && <p>当前区间暂无带开始时间的单次运动明细</p>}
         </div>
       )}
     </section>

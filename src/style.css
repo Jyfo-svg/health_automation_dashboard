@@ -285,6 +285,8 @@ p {
   border-radius: 7px;
   flex-wrap: wrap;
 }
+.filters, .filters .filterline, .filters .seg, #history .insight { flex-wrap: wrap; }
+#history select { max-width: 100%; }
 .seg button {
   border: none;
   background: transparent;

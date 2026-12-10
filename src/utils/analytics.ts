@@ -10,6 +10,12 @@ export const metrics = {
   active_kcal: ["活动消耗", "kcal", 1],
   exercise: ["锻炼时长", "分钟", 1],
   intake_kcal: ["饮食摄入", "kcal", 0],
+  sleep_hrv: ["睡眠平均 HRV", "毫秒", 0],
+  efficiency_pct: ["睡眠效率", "%", 0],
+  nap_minutes: ["零星小睡", "分钟", 0],
+  hr_samples: ["动态心率采样数", "个", 0],
+  run_km: ["户外跑步距离", "公里", 0],
+  workout_kcal: ["运动记录消耗", "kcal", 0],
   deficit: ["热量缺口", "kcal", 0],
   protein_g: ["蛋白质摄入", "g", 1],
 } as const;
@@ -22,6 +28,8 @@ export const num = (n: number | null | undefined, d = 1) =>
   n == null ? "—" : n.toLocaleString("zh-CN", { maximumFractionDigits: d });
 export function flatten(d: Daily): Point {
   const v: Point["v"] = {};
+  for (const [key, value] of Object.entries(d.history ?? {}))
+    if (typeof value === "number") v[key] = value;
   for (const row of [
     d.daily_activity,
     d.daily_sleep,
@@ -32,14 +40,26 @@ export function flatten(d: Daily): Point {
       if (typeof n === "number") v[k] = n;
   const durations = d.workouts.map((w) => w.duration_minutes);
   v.exercise =
-    durations.length && durations.every((n) => n != null)
+    v.workout_minutes ?? (durations.length && durations.every((n) => n != null)
       ? (durations as number[]).reduce((a, b) => a + b, 0)
-      : null;
+      : null);
   v.deficit =
     v.total_kcal != null && v.intake_kcal != null
       ? v.total_kcal - v.intake_kcal
       : null;
   return { date: d.date, v };
+}
+// Keep gaps on the time axis. Comparisons and means still use observed values only.
+export function calendarPoints(points: Point[], start: string, end: string) {
+  if (!start || !end || start > end) return [];
+  const lookup = new Map(points.map(p => [p.date,p]));
+  const result: Point[] = [];
+  const cursor = new Date(start+"T12:00:00");
+  for (let date = start; date <= end; date = day(0,cursor)) {
+    result.push(lookup.get(date) ?? {date,v:{}});
+    cursor.setDate(cursor.getDate()+1);
+  }
+  return result;
 }
 export function aggregate(points: Point[], grain: string) {
   if (grain === "day") return points;
