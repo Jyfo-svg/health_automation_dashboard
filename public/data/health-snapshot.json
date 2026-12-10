@@ -1,5 +1,5 @@
 {
-  "exportedAt": "2026-12-10T15:15:47.918Z",
+  "exportedAt": "2026-12-10T15:22:09.904Z",
   "hasDemo": false,
   "records": [
     {
@@ -119,7 +119,7 @@
           "avg_bpm": 121,
           "max_bpm": null,
           "source": "adb",
-          "updated_at": "2026-12-10 15:15:47"
+          "updated_at": "2026-12-10 15:22:09"
         }
       ],
       "daily_sleep": {
@@ -133,7 +133,7 @@
         "bed_time": null,
         "wake_time": null,
         "source": "adb",
-        "updated_at": "2026-12-10 15:15:47",
+        "updated_at": "2026-12-10 15:22:09",
         "awake_count": 1
       },
       "daily_heart_rate": {
@@ -145,18 +145,33 @@
         "fat_burn_minutes": null,
         "cardio_minutes": null,
         "source": "adb",
-        "updated_at": "2026-12-10 15:15:47"
+        "updated_at": "2026-12-10 15:22:09"
       },
       "daily_activity": {
         "date": "2026-12-10",
         "steps": 8110,
         "distance_km": null,
         "active_kcal": 700,
-        "total_kcal": null,
+        "total_kcal": 2524,
         "active_minutes": null,
         "standing_hours": null,
         "source": "adb",
-        "updated_at": "2026-12-10 15:15:47"
+        "updated_at": "2026-12-10 15:22:09"
+      },
+      "daily_diet": {
+        "date": "2026-12-10",
+        "intake_kcal": 2077,
+        "target_kcal": null,
+        "carbs_g": 225,
+        "protein_g": 139,
+        "fat_g": 68,
+        "breakfast_kcal": 151,
+        "lunch_kcal": 748,
+        "dinner_kcal": null,
+        "snack_kcal": null,
+        "water_ml": null,
+        "source": "adb",
+        "updated_at": "2026-12-10 15:22:09"
       }
     }
   ]
