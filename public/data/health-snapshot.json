@@ -1,24 +1,35 @@
 {
-  "exportedAt": "2026-12-09T14:56:19.486Z",
+  "exportedAt": "2026-12-10T15:15:47.918Z",
   "hasDemo": false,
   "records": [
     {
       "date": "2026-06-27",
       "workouts": [],
+      "daily_activity": {
+        "date": "2026-06-27",
+        "steps": null,
+        "distance_km": null,
+        "active_kcal": null,
+        "total_kcal": 2515,
+        "active_minutes": null,
+        "standing_hours": null,
+        "source": "adb",
+        "updated_at": "2026-12-10 15:15:47"
+      },
       "daily_diet": {
         "date": "2026-06-27",
-        "intake_kcal": null,
+        "intake_kcal": 2077,
         "target_kcal": null,
         "carbs_g": null,
         "protein_g": null,
         "fat_g": null,
-        "breakfast_kcal": 5,
-        "lunch_kcal": 8,
-        "dinner_kcal": 11,
-        "snack_kcal": 0,
+        "breakfast_kcal": 151,
+        "lunch_kcal": 748,
+        "dinner_kcal": 1178,
+        "snack_kcal": 2515,
         "water_ml": null,
         "source": "adb",
-        "updated_at": "2026-12-09 12:45:04"
+        "updated_at": "2026-12-10 15:15:47"
       }
     },
     {
@@ -92,6 +103,60 @@
         "water_ml": null,
         "source": "adb",
         "updated_at": "2026-12-09 14:47:46"
+      }
+    },
+    {
+      "date": "2026-12-10",
+      "workouts": [
+        {
+          "id": 47,
+          "date": "2026-12-10",
+          "start_time": "16:29",
+          "type": "自由训练",
+          "duration_minutes": 90.35,
+          "distance_km": null,
+          "kcal": 578,
+          "avg_bpm": 121,
+          "max_bpm": null,
+          "source": "adb",
+          "updated_at": "2026-12-10 15:15:47"
+        }
+      ],
+      "daily_sleep": {
+        "date": "2026-12-10",
+        "score": 81,
+        "total_minutes": 473,
+        "deep_minutes": 63,
+        "light_minutes": 226,
+        "rem_minutes": 72,
+        "awake_minutes": null,
+        "bed_time": null,
+        "wake_time": null,
+        "source": "adb",
+        "updated_at": "2026-12-10 15:15:47",
+        "awake_count": 1
+      },
+      "daily_heart_rate": {
+        "date": "2026-12-10",
+        "resting_bpm": 48,
+        "avg_bpm": null,
+        "min_bpm": 42,
+        "max_bpm": 154,
+        "fat_burn_minutes": null,
+        "cardio_minutes": null,
+        "source": "adb",
+        "updated_at": "2026-12-10 15:15:47"
+      },
+      "daily_activity": {
+        "date": "2026-12-10",
+        "steps": 8110,
+        "distance_km": null,
+        "active_kcal": 700,
+        "total_kcal": null,
+        "active_minutes": null,
+        "standing_hours": null,
+        "source": "adb",
+        "updated_at": "2026-12-10 15:15:47"
       }
     }
   ]
