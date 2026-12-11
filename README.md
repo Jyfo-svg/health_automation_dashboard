@@ -1,4 +1,4 @@
-# 脉序 · 华为手环健康数据工作台
+# Jyfo-健康数据总览和交互式可视化面板
 
 > **在线可视化看板**：[https://jyfo-svg.github.io/health_automation_dashboard/](https://jyfo-svg.github.io/health_automation_dashboard/)
 
