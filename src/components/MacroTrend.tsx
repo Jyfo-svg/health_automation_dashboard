@@ -9,7 +9,7 @@ export default function MacroTrend({ days }: { days: Point[] }) {
     <h3>每日三大营养素摄入趋势</h3>
     <EChartBox label="每日三大营养素摄入趋势" option={{
       grid: { ...grid, left: 40, right: 14, top: 55, bottom: zoom ? 58 : 34 },
-      legend: { top: 1, textStyle: { color: "#9bacbe" } },
+      legend: { top: 1 },
       xAxis: xAxis(days.map(p => p.date)), yAxis: { ...yAxis, name: "g" },
       dataZoom: zoom ? [{ type: "slider", height: 16, bottom: 4, showDetail: false }] : [],
       tooltip: {

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
-  Activity,
+  Sun,
+  Monitor,
   LayoutDashboard,
   ChartNoAxesCombined,
   Radar,
@@ -14,9 +15,7 @@ import {
   CalendarDays,
   SlidersHorizontal,
   Flame,
-  Database,
   PanelLeft,
-  Watch,
   ChevronRight,
   Check,
   Layers3,
@@ -39,6 +38,9 @@ import DomainCharts, { type Domain } from "./components/DomainCharts";
 import ManualEntryModal from "./components/ManualEntryModal";
 import EmulatorSyncModal from "./components/EmulatorSyncModal";
 import { EChartBox } from "./components/EChartBox";
+import jyfoArtwork from "./assets/jyfo.jpg";
+import { readTheme, applyTheme, useReducedMotion, type Theme } from "./appearance";
+
 const sections = [
   ["overview", "核心指标总览", LayoutDashboard],
   ["explore", "多指标关联分析", ChartNoAxesCombined],
@@ -58,11 +60,33 @@ function stored(): string[] {
   return sections.map((s) => s[0]);
 }
 const cards = [
-  ["steps", "日均步数", "步", Footprints, "#26deb4"],
-  ["active_kcal", "日均活动消耗", "kcal", Flame, "#ffb56d"],
-  ["score", "平均睡眠得分", "分", Moon, "#ad94ff"],
-  ["resting_bpm", "平均静息心率", "bpm", HeartPulse, "#fa879c"],
+  ["steps", "日均步数", "步", Footprints, "#119d7e"],
+  ["active_kcal", "日均活动消耗", "kcal", Flame, "#df8132"],
+  ["score", "平均睡眠得分", "分", Moon, "#9670d6"],
+  ["resting_bpm", "平均静息心率", "bpm", HeartPulse, "#de5874"],
 ] as const;
+function AnimatedNumber({ value, digits }: { value: number | null; digits: number }) {
+  const reduce = useReducedMotion();
+  const current = useRef(0);
+  const [display, setDisplay] = useState(0);
+  useEffect(() => {
+    if (value === null || reduce) {
+      current.current = value ?? 0;
+      return;
+    }
+    const from = current.current, start = performance.now();
+    let frame = 0;
+    function step(now: number) {
+      const progress = Math.min(1, (now - start) / 340);
+      current.current = from + (value! - from) * (1 - (1 - progress) ** 3);
+      setDisplay(current.current);
+      if (progress < 1) frame = requestAnimationFrame(step);
+    }
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [value, reduce]);
+  return <>{num(value === null || reduce ? value : display, digits)}</>;
+}
 function Overview({ points }: { points: Point[] }) {
   return (
     <div className="kpis" id="overview">
@@ -75,7 +99,7 @@ function Overview({ points }: { points: Point[] }) {
             {label}
           </div>
           <div className="number">
-            {num(average(points, k), k === "steps" ? 0 : 1)}{" "}
+            <AnimatedNumber value={average(points, k)} digits={k === "steps" ? 0 : 1} />{" "}
             <small>{unit}</small>
           </div>
           <EChartBox
@@ -122,6 +146,17 @@ function Overview({ points }: { points: Point[] }) {
   );
 }
 export default function App() {
+  const [theme, setTheme] = useState(readTheme);
+  const [loading, setLoading] = useState(true);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const update = () => applyTheme(theme);
+    update();
+    media.addEventListener("change", update);
+    try { localStorage.setItem("health.theme", theme); } catch {}
+    return () => media.removeEventListener("change", update);
+  }, [theme]);
   const [rows, R] = useState<Daily[]>([]),
     [demo, D] = useState(false),
     [ready, Ready] = useState(false),
@@ -157,6 +192,8 @@ export default function App() {
     } catch (e) {
       N(String(e));
       Ready(false);
+    } finally {
+      setLoading(false);
     }
   }
   useEffect(() => {
@@ -229,12 +266,12 @@ export default function App() {
       () =>
         document
           .getElementById(id)
-          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+          ?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }),
       50,
     );
   }
   return (
-    <div className="shell bg-slate-950">
+    <div className="shell">
       {mobile && (
         <button
           className="shade"
@@ -244,13 +281,7 @@ export default function App() {
       )}
       <aside className={mobile ? "visible" : ""}>
         <div className="brand">
-          <div className="brandmark">
-            <Activity size={27} />
-          </div>
-          <div>
-            <b>脉序</b>
-            <small>PULSE STUDIO</small>
-          </div>
+          <img className="brandmark" src={jyfoArtwork} width={54} height={54} alt="飞鸟插画" />
         </div>
         <div className="navlabel">工作空间</div>
         <nav>
@@ -290,9 +321,10 @@ export default function App() {
             <Settings2 />
             自动化配置
           </button>}
-          <div className="dbstatus">
+          <div className="dbstatus" title={snapshotTime ? "只读快照 · " + new Date(snapshotTime).toLocaleString("zh-CN") : undefined}>
             <span className="dot" />
             {isStaticMode ? (ready ? "历史快照已加载" : "等待读取快照") : (ready ? "本地数据库已连接" : "等待本地服务")}
+            {demo && <small>含演示数据</small>}
           </div>
         </div>
       </aside>
@@ -309,69 +341,19 @@ export default function App() {
             <Layers3 />
             工作空间 <ChevronRight size={13} /> <b>健康总览</b>
           </span>
+          <div className="top-tools">
+            <label className="theme-picker">
+              {theme === "system" ? <Monitor /> : theme === "light" ? <Sun /> : <Moon />}
+              <select aria-label="显示主题" value={theme} onChange={e => setTheme(e.target.value as Theme)}>
+                <option value="system">跟随系统</option><option value="light">浅色模式</option><option value="dark">深色模式</option>
+              </select>
+            </label>
           <span className="local">
             <Clock3 />
             {day().replaceAll("-", " / ")}
-          </span>
+          </span></div>
         </div>
         <div className="content">
-          <div className="page-head">
-            <div>
-              <div className="eyebrow">
-                <span />
-                HEALTH DASHBOARD
-              </div>
-              <h1>健康数据总览</h1>
-              <p>
-                <Watch size={15} />
-                华为运动手环 <span>·</span> 多维健康分析{" "}
-                {demo && (
-                  <em>
-                    <Database size={11} />
-                    含演示数据
-                  </em>
-                )}
-              </p>
-            </div>
-            <div className="actions">
-              {isStaticMode ? (
-                <button
-                  type="button"
-                  disabled
-                  title="GitHub Pages 静态只读模式，本机运行后可操作模拟器自动同步"
-                >
-                  <Clock3 />
-                  云端只读快照
-                  {snapshotTime
-                    ? ` · ${new Date(snapshotTime).toLocaleString("zh-CN", {
-                        month: "2-digit",
-                        day: "2-digit",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}`
-                    : ""}
-                </button>
-              ) : (
-                <>
-                  <button onClick={() => Q("manual")}>
-                    <Plus />
-                    快捷补录
-                  </button>
-                  <button
-                    title="模拟器自动化配置"
-                    aria-label="模拟器自动化配置"
-                    onClick={() => Q("emu")}
-                  >
-                    <Settings2 />
-                  </button>
-                  <button className="primary" disabled={sync} onClick={trigger}>
-                    <RefreshCw className={sync ? "spin" : ""} />
-                    {sync ? "同步中" : "立即同步手环"}
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
           {notice && (
             <div className="notice" role="status">
               {notice}
@@ -379,6 +361,23 @@ export default function App() {
             </div>
           )}
           <div className="filters">
+            {!isStaticMode && <div className="actions">
+              <button onClick={() => Q("manual")}>
+                <Plus />
+                快捷补录
+              </button>
+              <button
+                title="模拟器自动化配置"
+                aria-label="模拟器自动化配置"
+                onClick={() => Q("emu")}
+              >
+                <Settings2 />
+              </button>
+              <button className="primary" disabled={sync} onClick={trigger}>
+                <RefreshCw className={sync ? "spin" : ""} />
+                {sync ? "同步中" : "立即同步手环"}
+              </button>
+            </div>}
             <div className="filterline">
               <span className="filterlabel">
                 <CalendarDays />
@@ -388,6 +387,7 @@ export default function App() {
                 {["7", "14", "30", "60", "90", "365", "all", "custom"].map((n) => (
                   <button
                     key={n}
+                    aria-pressed={windowN === n}
                     className={windowN === n ? "on" : ""}
                     onClick={() => {
                       W(n);
@@ -470,16 +470,18 @@ export default function App() {
               </small>
             </div>
           )}
+          {loading ? <div role="status" aria-label="正在加载健康数据" className="kpis skeleton">{cards.map(([key]) => <article key={key} />)}</div> : <>
           {!points.length && (
             <p role="status">
               {!start || !end || start > end
                 ? "请选择有效日期区间"
                 : ready
                   ? "当前区间暂无数据"
-                  : "正在读取本地数据…"}
+                  : "暂时无法读取数据"}
             </p>
           )}
           {modules.includes("overview") && <Overview points={timeline} />}
+          <div className="bento">
           {modules.includes("explore") && (
             <MultiMetricExplorer points={chart} />
           )}
@@ -499,6 +501,7 @@ export default function App() {
                 rows={filtered}
               />
             ))}
+          </div></>}
           {!modules.length && <p>在「自定义看板」中选择要显示的模块。</p>}
         </div>
       </main>

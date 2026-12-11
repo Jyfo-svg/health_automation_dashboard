@@ -110,7 +110,7 @@ export default function DomainCharts({
   const option: EChartsOption = {
     grid: { ...grid, top: 55 },
     tooltip: { trigger: "axis" },
-    legend: { top: 1, textStyle: { color: "#9bacbe" } },
+    legend: { top: 1 },
     xAxis: xAxis(points.map((p) => p.date)),
     yAxis: [
       {

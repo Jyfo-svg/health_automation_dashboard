@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useDarkTheme, useReducedMotion } from "../appearance";
 import * as echarts from "echarts/core";
 import {
   BarChart,
@@ -29,7 +30,7 @@ echarts.use([
   RadarComponent,
   CanvasRenderer,
 ]);
-export const colors = ["#19dab3", "#9c86fb", "#48b7f4", "#f5b66c", "#f2829d"];
+export const colors = ["#1aa184", "#9576d1", "#398cbb", "#dc9345", "#d96986"];
 export function EChartBox({
   option,
   height = 250,
@@ -39,11 +40,23 @@ export function EChartBox({
   height?: number;
   label?: string;
 }) {
+  const dark = useDarkTheme(), reduced = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null),
     instance = useRef<echarts.EChartsType | null>(null);
   useEffect(() => {
     const el = ref.current!,
-      c = echarts.init(el);
+      styles = getComputedStyle(el),
+      ink = styles.getPropertyValue("--muted").trim(),
+      line = styles.getPropertyValue("--line").trim(),
+      soft = styles.getPropertyValue("--soft").trim(),
+      surface = styles.getPropertyValue("--surface").trim(),
+      axis = { axisLabel: { color: ink }, nameTextStyle: { color: ink }, axisLine: { lineStyle: { color: line } }, splitLine: { lineStyle: { color: line, type: "dashed" } } },
+      c = echarts.init(el, {
+        color: colors, textStyle: { color: ink, fontFamily: styles.fontFamily },
+        categoryAxis: axis, valueAxis: axis, legend: { textStyle: { color: ink } },
+        radar: { axisName: { color: ink }, axisLine: { lineStyle: { color: line } },
+          splitLine: { lineStyle: { color: line } }, splitArea: { areaStyle: { color: [surface, soft] } } },
+      });
     instance.current = c;
     const ro = new ResizeObserver(() => c.resize());
     ro.observe(el);
@@ -52,28 +65,26 @@ export function EChartBox({
       c.dispose();
       instance.current = null;
     };
-  }, []);
+  }, [dark]);
   useEffect(() => {
     instance.current?.setOption(
       {
-        color: colors,
-        textStyle: {
-          color: "#99a9bb",
-          fontFamily: "Inter, system-ui, sans-serif",
-        },
-        tooltip: {
-          trigger: "axis",
-          backgroundColor: "#1c283a",
-          borderColor: "#344357",
-          textStyle: { color: "#ecf2fa" },
-          renderMode: "richText",
-        },
-        animationDuration: 350,
         ...option,
+        animation: !reduced,
+        animationDuration: 280,
+        animationDurationUpdate: 240,
+        tooltip: {
+          trigger: "axis", confine: true, renderMode: "richText",
+          backgroundColor: dark ? "#24362f" : "#ffffff",
+          borderColor: dark ? "#486050" : "#c8dcd2",
+          textStyle: { color: dark ? "#eef5f1" : "#1c382f" },
+          padding: 10,
+          ...option.tooltip,
+        },
       },
-      true,
+      { replaceMerge: ["series", "xAxis", "yAxis", "dataZoom"] },
     );
-  }, [option]);
+  }, [option, dark, reduced]);
   return (
     <div
       ref={ref}
@@ -86,19 +97,17 @@ export function EChartBox({
 export const grid = { left: 50, right: 50, top: 33, bottom: 34 };
 export const yAxis = {
   type: "value" as const,
-  axisLabel: { color: "#8291a5", fontSize: 10 },
-  splitLine: { lineStyle: { color: "#263244", type: "dashed" as const } },
-  nameTextStyle: { color: "#8a99ad" },
+  axisLabel: { fontSize: 11 },
+
 };
 export function xAxis(dates: string[]) {
   return {
     type: "category" as const,
     data: dates,
     axisTick: { show: false },
-    axisLine: { lineStyle: { color: "#29374a" } },
     axisLabel: {
-      color: "#91a0b4",
-      fontSize: 10,
+      hideOverlap: true,
+      fontSize: 11,
       formatter: (s: string) => (s.length === 10 ? s.slice(5) : s),
     },
   };

@@ -21,16 +21,13 @@ export default function MetricDonut({ title, unit, data }: {
         triggerOn: "mousemove|click",
         confine: true,
         renderMode: "richText",
-        backgroundColor: "#1c283a",
-        borderColor: "#344357",
-        textStyle: { color: "#ecf2fa" },
         formatter(params) {
           const slice = Array.isArray(params) ? params[0] : params;
           if (typeof slice?.value !== "number") return "";
           return `${slice.name}  ${oneDecimal(slice.value)} ${unit} (${oneDecimal(slice.percent ?? 0)}%)`;
         },
       },
-      legend: { type: "scroll", bottom: 0, textStyle: { color: "#9bacbe" } },
+      legend: { type: "scroll", bottom: 0 },
       series: [{
         type: "pie",
         radius: ["47%", "68%"],

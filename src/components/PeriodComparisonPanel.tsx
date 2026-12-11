@@ -113,14 +113,11 @@ export default function PeriodComparisonPanel({ points }: { points: Point[] }) {
               height={290}
               label="六维综合体质对比"
               option={{
-                legend: { bottom: 0, textStyle: { color: "#adbbca" } },
+                legend: { bottom: 0 },
                 tooltip: { trigger: "item" },
                 radar: {
                   radius: "57%",
                   indicator: dims.map((name) => ({ name, max: 100 })),
-                  splitArea: { areaStyle: { color: ["#141e2c", "#182434"] } },
-                  splitLine: { lineStyle: { color: "#354257" } },
-                  axisLine: { lineStyle: { color: "#344052" } },
                 },
                 series: [{ type: "radar", data: series }],
               }}

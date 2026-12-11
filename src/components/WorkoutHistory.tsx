@@ -25,7 +25,7 @@ export default function WorkoutHistory({ days, daily }: { days: Point[]; daily: 
         trigger: "axis", triggerOn: "mousemove|click", confine: true, renderMode: "richText",
         valueFormatter: value => typeof value === "number" ? `${oneDecimal(value)} ${unit}` : "—",
       },
-      grid: { ...grid, top: 52 }, legend: { type: "scroll", textStyle: { color: "#9bacbe" } },
+      grid: { ...grid, top: 52 }, legend: { type: "scroll" },
       xAxis: xAxis(days.map(p => p.date)), yAxis: { ...yAxis, name: unit },
       series: types.map(name => ({
         name, type: "bar", stack: "minutes", barMaxWidth: 22,

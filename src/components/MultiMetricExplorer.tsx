@@ -98,6 +98,7 @@ export default function MultiMetricExplorer({ points }: { points: Point[] }) {
                     smooth: 0.25,
                     yAxisIndex: 1,
                     showSymbol: false,
+                    itemStyle: { color: colors[1] },
                     lineStyle: { width: 2.5 },
                     data: points.map((p) => p.v[b] ?? null),
                   },
