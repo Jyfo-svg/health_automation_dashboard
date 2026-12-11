@@ -52,6 +52,29 @@ export function flatten(d: Daily): Point {
     v.total_kcal != null && v.intake_kcal != null
       ? v.total_kcal - v.intake_kcal
       : null;
+  if (v.deficit != null) v.balance_kcal ??= -v.deficit;
+  if (v.night_minutes != null && v.night_minutes > 0) {
+    for (const stage of ["deep", "light", "rem"]) {
+      const minutes = v[stage + "_minutes"];
+      if (minutes != null) v[stage + "_pct"] ??= 100 * minutes / v.night_minutes;
+    }
+  }
+  if (d.workouts.length || v.workout_count === 0) {
+    const sum = (rows: Daily["workouts"], key: "duration_minutes" | "kcal" | "distance_km") =>
+      rows.every(w => w[key] != null) ? rows.reduce((a,w) => a + w[key]!, 0) : null;
+    v.workout_count ??= d.workouts.length;
+    v.workout_minutes ??= sum(d.workouts, "duration_minutes");
+    v.workout_kcal ??= sum(d.workouts, "kcal");
+    v.exercise ??= v.workout_minutes;
+    const peaks = d.workouts.flatMap(w => w.max_bpm == null ? [] : [w.max_bpm]);
+    if (peaks.length) v.workout_max_bpm ??= Math.max(...peaks);
+    for (const [prefix, type] of Object.entries({run:"户外跑步", training:"自由训练", badminton:"羽毛球", basketball:"篮球"})) {
+      const sessions = d.workouts.filter(w => w.type === type);
+      v[prefix + "_count"] ??= sessions.length;
+      v[prefix + "_minutes"] ??= sum(sessions, "duration_minutes");
+      if (prefix === "run") v.run_km ??= sum(sessions, "distance_km");
+    }
+  }
   return { date: d.date, v };
 }
 // Keep gaps on the time axis. Comparisons and means still use observed values only.

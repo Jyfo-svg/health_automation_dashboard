@@ -10,6 +10,7 @@
     "dev": "concurrently -k \"tsx watch server/index.ts\" \"vite\"",
     "start": "tsx server/index.ts",
     "sync:now": "tsx server/cli-sync.ts",
+    "sync:history": "tsx server/history-sync.ts",
     "import:history": "tsx server/import-history.ts",
     "verify:history": "tsx server/verify-history.ts",
     "verify": "tsx server/verify.ts",

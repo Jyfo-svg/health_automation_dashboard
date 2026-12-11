@@ -156,6 +156,20 @@ export function parsePage(
     if (count) out.steps = Number(count.replaceAll(",", ""));
   }
   if (kind === "sleep") {
+    const stages: Record<string,string> = {深睡:"deep_minutes",浅睡:"light_minutes",快速眼动:"rem_minutes"};
+    for (const [i,n] of nodes.entries()) {
+      if (n.resourceId.endsWith("/ring_chart_legend_title") && stages[n.text]) {
+        const value = nodes.slice(i+1).find(item => item.resourceId.endsWith("/ring_chart_item_value"));
+        const minutes = value && duration(value.text);
+        if (minutes !== undefined) out[stages[n.text]] = minutes;
+      }
+      if (!n.resourceId.endsWith("/sleep_expand_card")) continue;
+      const metric = n.description.match(/^(平均心率变异性\s*\(HRV\)|平均血氧饱和度|平均呼吸率|平均心率|深睡连续性|清醒次数)，\s*(\d+(?:\.\d+)?)/);
+      if (metric) {
+        const fields: Record<string,string> = {"平均心率变异性(HRV)":"sleep_hrv",平均血氧饱和度:"sleep_spo2",平均呼吸率:"sleep_resp",平均心率:"sleep_bpm",深睡连续性:"continuity_score",清醒次数:"awake_count"};
+        out[fields[metric[1].replace(/\s/g,"")]] = Number(metric[2]);
+      }
+    }
     const total = lookup(nodes, "总睡眠|睡眠总时长", duration);
     const night = lookup(nodes, "夜间睡眠", duration);
     if (total !== undefined) out.total_minutes = total;
@@ -294,6 +308,11 @@ export function parseWorkoutDetail(nodes: UiNode[]) {
   )?.text;
   const consumed = kcalText?.match(/总消耗热量\s*([\d,]+(?:\.\d+)?)\s*千卡/);
   if (consumed) data.kcal = Number(consumed[1].replaceAll(",", ""));
+  const distanceUnit = nodes.find(n=>n.resourceId.endsWith("/track_detail_show_speed_unit"))?.text;
+  if (distanceUnit === "公里" || distanceUnit === "km") {
+    const distance = numeric("公里|km")(kcalText ?? "");
+    if (distance !== undefined) data.distance_km = distance;
+  }
   data.type = title;
   data.start_time = String(hour).padStart(2, "0") + ":" + minute;
   return { date, data };

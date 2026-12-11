@@ -33,6 +33,12 @@ npm start
 - 当前采集器读取健康首页及其详情页可见的中文节点。运动记录取可确认日期、时间和项目的可见列表项。单日详情页优先使用明确日期，没有日期标记时采用本机当天。请将 App 保持在日视图并校准本机日期。部分版本的图形或 WebView 可能不向 UIAutomator 暴露数值。
 - 在「诊断」嗅探屏幕节点，或开启保存快照，在 `data/debug/` 查看原始 XML。可在 `server/collector/huaweiParser.ts` 调整标签和规则。采集不会安装辅助 APK。
 
+## 模拟器历史回填
+
+在项目根目录运行 `npm run sync:history -- 2026-11-22 2026-12-08`。起止日期均包含在内。命令复用 MuMu、ADB 和华为运动健康解析器，逐日核对页面日期，并在运动列表中逐条核对项目和开始时间。补采写入现有数据库，成功后导出网页快照。
+
+可在日期后指定 `sleep heart diet steps rings workout` 中的任意项目。中断后可用同一日期范围重新运行，已完成的日期和已保存的运动明细从本地数据库识别。加上 `--publish` 可通过既有发布流程推送快照。
+
 ## CSV 历史回填
 
 在项目根目录运行 `npm run import:history -- "CSV路径" [报告路径]`。默认报告在 `data/history-import-report.json`。命令校验 UTF-8 表头和每个单元格，在 SQLite 事务中按日期合并，回读全部非空值，再原子替换 Pages 快照。再次导入相同数据会保留快照时间和内容。重复日期的互补项可合并，同一历史字段出现两个不同值会中止并回滚。首次导入报告见 [reports/history-import.json](reports/history-import.json)。

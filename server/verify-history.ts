@@ -46,6 +46,24 @@ assert.equal(records(date,date)[0].workouts.length,1);
 const points = calendarPoints([flatten(restored)],"2026-01-01","2026-01-03");
 assert.equal(points.length,3);
 assert.equal(aggregate(points,"month")[0].v.steps,111);
+const collected = flatten({
+  date,
+  daily_activity: {source:"adb", total_kcal:2400},
+  daily_diet: {source:"adb", intake_kcal:2200},
+  daily_sleep: {source:"adb", night_minutes:400, deep_minutes:100},
+  workouts: [
+    {source:"adb", type:"户外跑步", duration_minutes:30, distance_km:5, kcal:300, max_bpm:160},
+    {source:"adb", type:"自由训练", duration_minutes:60, kcal:400, max_bpm:145},
+  ],
+}).v;
+assert.equal(collected.workout_count,2);
+assert.equal(collected.workout_minutes,90);
+assert.equal(collected.workout_kcal,700);
+assert.equal(collected.workout_max_bpm,160);
+assert.equal(collected.run_km,5);
+assert.equal(collected.training_minutes,60);
+assert.equal(collected.balance_kcal,-200);
+assert.equal(collected.deep_pct,25);
 // One observed session overlaps a two-session daily total. Only the remaining
 // session contributes a summary row, even when its start time is unknown.
 const detail = { type: "自由训练", source: "adb" as const, start_time: "09:00", duration_minutes: 20, kcal: 50 };
