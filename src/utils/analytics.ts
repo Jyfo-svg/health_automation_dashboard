@@ -26,6 +26,11 @@ export const mean = (ns: number[]) =>
   ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null;
 export const num = (n: number | null | undefined, d = 1) =>
   n == null ? "—" : n.toLocaleString("zh-CN", { maximumFractionDigits: d });
+export const oneDecimal = new Intl.NumberFormat("zh-CN", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+  useGrouping: false,
+}).format;
 export function flatten(d: Daily): Point {
   const v: Point["v"] = {};
   for (const [key, value] of Object.entries(d.history ?? {}))

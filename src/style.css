@@ -694,3 +694,23 @@ pre {
   gap: 8px;
   margin-top: 12px;
 }
+
+.workout-chart-heading,
+.workout-share-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.workout-chart-heading {
+  justify-content: space-between;
+}
+
+.workout-share-controls {
+  justify-content: center;
+}
+
+.pie > small {
+  display: block;
+}

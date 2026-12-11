@@ -5,6 +5,8 @@ import { num, type Point } from "../utils/analytics";
 import { EChartBox, colors, grid, xAxis, yAxis } from "./EChartBox";
 import WorkoutHistory from "./WorkoutHistory";
 import MacroTrend from "./MacroTrend";
+import { MacroShare, WorkoutShare } from "./DomainShares";
+import { mergeWorkoutDay } from "../utils/workouts";
 export const domains = {
   sleep: ["睡眠结构", Moon],
   heart: ["心率区间", HeartPulse],
@@ -39,30 +41,9 @@ export default function DomainCharts({
       barMaxWidth: 22,
       ...extra,
     }) as SeriesOption;
-  const workouts = rows
-      .flatMap((d) => d.workouts.map((w) => ({ ...w, date: d.date })))
-      .reverse(),
-    share = new Map<string, number>();
-  for (const w of workouts)
-    if (w.type && w.kcal != null)
-      share.set(w.type, (share.get(w.type) ?? 0) + w.kcal);
-  const partialMacroDays = rows.filter(d => Number(d.history?.missing_macro_foods) > 0).length;
-  const macros = ["carbs_g", "protein_g", "fat_g"] as const;
-  const pie =
-    kind === "sport"
-      ? [...share].map(([name, value]) => ({ name, value }))
-      : macros.map((k, i) => ({
-          name: ["碳水", "蛋白质", "脂肪"][i],
-          value:
-            rows.reduce(
-              (a, d) =>
-                a +
-                (macros.every((f) => d.daily_diet?.[f] != null)
-                  ? d.daily_diet![k]!
-                  : 0),
-              0,
-            ) * [4, 4, 9][i],
-        }));
+  const workouts = new Map(
+    kind === "sport" ? rows.map(day => [day.date, mergeWorkoutDay(day)] as const) : [],
+  );
   const lines: SeriesOption[] =
     kind === "sleep"
       ? [
@@ -160,34 +141,8 @@ export default function DomainCharts({
       </header>
       <div className={["sport", "diet"].includes(kind) ? "pie-row" : ""}>
         <EChartBox option={option} label={title} />
-        {["sport", "diet"].includes(kind) && (
-          <div className="pie">
-            <h3>{kind === "sport" ? "单次明细热量占比" : "三大营养素供能比"}</h3>
-            {pie.some((p) => p.value > 0) ? (
-              <EChartBox
-                height={200}
-                option={{
-                  tooltip: {
-                    trigger: "item",
-                    formatter: "{b}　{c} kcal ({d}%)",
-                  },
-                  legend: { bottom: 0, textStyle: { color: "#9bacbe" } },
-                  series: [
-                    {
-                      type: "pie",
-                      radius: ["47%", "68%"],
-                      label: { show: false },
-                      data: pie,
-                    },
-                  ],
-                }}
-              />
-            ) : (
-              <small>暂无完整记录</small>
-            )}
-            {kind === "diet" && partialMacroDays > 0 && <small>所选区间有 {partialMacroDays} 天含营养素缺项的食物，供能比按已记录克数计算。</small>}
-          </div>
-        )}
+        {kind === "sport" && <WorkoutShare daily={workouts} />}
+        {kind === "diet" && <MacroShare days={days} />}
       </div>
       {kind === "sleep" &&
         rows.some((row) => row.daily_sleep?.awake_count != null) && (
@@ -201,7 +156,7 @@ export default function DomainCharts({
             次
           </p>
         )}
-      {kind === "sport" && <WorkoutHistory key={days[0]?.date + "/" + days.at(-1)?.date} days={days} rows={rows} />}
+      {kind === "sport" && <WorkoutHistory days={days} daily={workouts} />}
       {kind === "diet" && <MacroTrend days={days} />}
     </section>
   );

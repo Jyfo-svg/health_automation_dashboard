@@ -7,6 +7,7 @@ const projects = [
   ["羽毛球", "badminton_count", "badminton_minutes"],
   ["篮球", "basketball_count", "basketball_minutes"],
 ] as const;
+export type WorkoutMetric = "minutes" | "energy";
 export const workoutTypes: string[] = projects.map(([name]) => name);
 
 function numeric(history: History, key: HistoryKey) {
@@ -73,5 +74,13 @@ export function mergeWorkoutDay(day: Daily) {
       minutes.set(type, fullyCovered ? detailMinutes : Math.max(detailMinutes, total ?? 0));
     }
   }
-  return { rows, minutes };
+  const energy = new Map<string, number>();
+  for (const row of rows) {
+    if (row.kcal != null) {
+      energy.set(row.type, (energy.get(row.type) ?? 0) + row.kcal);
+    }
+  }
+  return { rows, minutes, energy };
 }
+
+export type WorkoutDay = ReturnType<typeof mergeWorkoutDay>;
