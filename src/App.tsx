@@ -495,6 +495,7 @@ export default function App() {
                 key={id}
                 kind={id as Domain}
                 points={chart}
+                days={timeline}
                 rows={filtered}
               />
             ))}

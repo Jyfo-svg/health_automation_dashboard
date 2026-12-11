@@ -3,6 +3,8 @@ import type { EChartsOption, SeriesOption } from "echarts";
 import type { Daily } from "../types/health";
 import { num, type Point } from "../utils/analytics";
 import { EChartBox, colors, grid, xAxis, yAxis } from "./EChartBox";
+import WorkoutHistory from "./WorkoutHistory";
+import MacroTrend from "./MacroTrend";
 export const domains = {
   sleep: ["睡眠结构", Moon],
   heart: ["心率区间", HeartPulse],
@@ -13,10 +15,12 @@ export type Domain = keyof typeof domains;
 export default function DomainCharts({
   kind,
   points,
+  days,
   rows,
 }: {
   kind: Domain;
   points: Point[];
+  days: Point[];
   rows: Daily[];
 }) {
   const [title, Icon] = domains[kind],
@@ -197,56 +201,8 @@ export default function DomainCharts({
             次
           </p>
         )}
-      {kind === "sport" && rows.some(d => d.history?.workout_count != null) && (
-        <div>
-          <h3>每日运动汇总 · 分项目时长</h3>
-          <EChartBox label="分项目运动时长趋势" option={{
-            grid:{...grid,top:52}, legend:{textStyle:{color:"#9bacbe"}},
-            xAxis:xAxis(points.map(p => p.date)), yAxis:{...yAxis,name:"分钟"},
-            series:[series("run_minutes","户外跑步","bar",{stack:"minutes"}),
-              series("training_minutes","自由训练","bar",{stack:"minutes"}),
-              series("badminton_minutes","羽毛球","bar",{stack:"minutes"}),
-              series("basketball_minutes","篮球","bar",{stack:"minutes"})],
-          }}/>
-        </div>
-      )}
-      {kind === "sport" && (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                {[
-                  "日期",
-                  "时间",
-                  "运动项目",
-                  "时长 (分)",
-                  "距离 (km)",
-                  "消耗 (kcal)",
-                  "平均 / 最高心率",
-                ].map((t) => (
-                  <th key={t}>{t}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {workouts.map((w) => (
-                <tr key={w.date + w.start_time + w.type}>
-                  <td>{w.date}</td>
-                  <td>{w.start_time}</td>
-                  <td>{w.type}</td>
-                  <td>{num(w.duration_minutes)}</td>
-                  <td>{num(w.distance_km)}</td>
-                  <td>{num(w.kcal)}</td>
-                  <td>
-                    {num(w.avg_bpm)} / {num(w.max_bpm)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!workouts.length && <p>当前区间暂无带开始时间的单次运动明细</p>}
-        </div>
-      )}
+      {kind === "sport" && <WorkoutHistory key={days[0]?.date + "/" + days.at(-1)?.date} days={days} rows={rows} />}
+      {kind === "diet" && <MacroTrend days={days} />}
     </section>
   );
 }

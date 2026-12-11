@@ -677,3 +677,20 @@ pre {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.workout-table {
+  max-height: none;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.workout-table small {
+  display: block;
+}
+.workout-pages {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}

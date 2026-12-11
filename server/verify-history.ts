@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { historyColumns, historyKeys, type History } from "../src/types/history";
+import { mergeWorkoutDay } from "../src/utils/workouts";
 import { flatten, aggregate, calendarPoints } from "../src/utils/analytics";
 process.env.HEALTH_DB = ":memory:";
 const { db, upsert, records, restoreSnapshot, transaction } = await import("./db");
@@ -45,6 +46,26 @@ assert.equal(records(date,date)[0].workouts.length,1);
 const points = calendarPoints([flatten(restored)],"2026-01-01","2026-01-03");
 assert.equal(points.length,3);
 assert.equal(aggregate(points,"month")[0].v.steps,111);
+// One observed session overlaps a two-session daily total. Only the remaining
+// session contributes a summary row, even when its start time is unknown.
+const detail = { type: "自由训练", source: "adb" as const, start_time: "09:00", duration_minutes: 20, kcal: 50 };
+const history = { workout_types: "自由训练、瑜伽", training_count: 2, training_minutes: 55, workout_kcal: 120, workout_max_bpm: 150 };
+const partial = mergeWorkoutDay({date, history, workouts: [detail]});
+const summary = partial.rows.find(w => w.summary && w.type === detail.type)!;
+assert.equal(summary.count, 1);
+assert.equal(summary.duration_minutes, 35);
+assert.equal(summary.kcal, null);
+assert.equal(summary.max_bpm, null);
+assert.ok(partial.rows.some(w => w.type === "瑜伽" && w.duration_minutes == null));
+assert.equal(partial.minutes.get(detail.type), 55);
+const complete = mergeWorkoutDay({date, history, workouts: [detail, {...detail, start_time: "17:00", duration_minutes: 35}]});
+assert.equal(complete.rows.filter(w => w.type === detail.type).length, 2);
+assert.equal(complete.minutes.get(detail.type), 55);
+const incomplete = mergeWorkoutDay({date, history, workouts: [{...detail, duration_minutes: null}]});
+assert.equal(incomplete.rows.find(w => w.summary && w.type === detail.type)?.duration_minutes, null);
+const zeros = mergeWorkoutDay({date, history: {workout_types: "瑜伽", workout_count: 1, workout_minutes: 0, workout_kcal: 0}, workouts: []});
+assert.equal(zeros.rows[0].kcal, 0);
+assert.equal(zeros.minutes.get("瑜伽"), 0);
 if (existsSync("public/data/health-snapshot.json")) {
   const snapshot = JSON.parse(readFileSync("public/data/health-snapshot.json","utf8"));
   const dates = snapshot.records.map((d:{date:string}) => d.date);
