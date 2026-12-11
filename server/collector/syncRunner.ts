@@ -242,12 +242,12 @@ async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
         const extra: Record<string, string | number> = {};
         if (kind === "sleep") {
           Object.assign(extra, parsePage("sleep", detail));
-          let more = find(detail, /^更多分析$/);
+          let more = find(detail, /^(更多分析|展开详情|展开)$/);
           for (let scroll = 0; !more && scroll < 3; scroll++) {
             await client.swipe(false);
             await sleep(350);
             detail = await screen();
-            more = find(detail, /^更多分析$/);
+            more = find(detail, /^(更多分析|展开详情|展开)$/);
           }
           if (more) {
             await client.tap(more);
@@ -255,7 +255,14 @@ async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
             detail = await screen();
           }
           Object.assign(extra, parsePage("sleep", detail));
-          if (more && extra.awake_count === undefined) {
+          const expand = find(detail, /^(展开详情|展开)$/);
+          if (expand) {
+            await client.tap(expand);
+            await sleep(500);
+            detail = await screen();
+            Object.assign(extra, parsePage("sleep", detail));
+          }
+          if (extra.sleep_hrv === undefined || extra.breathing_quality === undefined) {
             await client.swipe(false);
             await sleep(350);
             detail = await screen();
@@ -317,7 +324,7 @@ async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
           if (!workoutRows.length) {
             const entry = detail.find(
               (n) =>
-                /^(自由训练|户外跑步|室内跑步|跑步|健走|步行|骑行|游泳|力量训练|跳绳|登山|瑜伽)$/.test(
+                /^(自由训练|户外跑步|室内跑步|跑步|健走|步行|骑行|游泳|力量训练|跳绳|登山|瑜伽|羽毛球|篮球)$/.test(
                   n.text.trim(),
                 ) && !n.resourceId.endsWith(":id/action_bar_title"),
             );

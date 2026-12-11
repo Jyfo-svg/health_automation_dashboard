@@ -197,7 +197,7 @@ async function run(kind:Kind){
     const existing=saved.get(date);
     if(kind==="heart" && existing?.daily_heart_rate?.min_bpm!=null && existing.daily_heart_rate.max_bpm!=null) continue;
     if(kind==="steps" && existing?.daily_activity?.steps!=null) continue;
-    if(kind==="sleep" && existing?.daily_sleep?.total_minutes!=null) continue;
+    if(kind==="sleep" && existing?.daily_sleep?.total_minutes!=null && existing.daily_sleep.breathing_quality!=null && existing.daily_sleep.deep_pct!=null && existing.daily_sleep.light_pct!=null && existing.daily_sleep.rem_pct!=null) continue;
     if(kind==="diet" && existing?.daily_activity?.total_kcal!=null && existing.daily_activity.active_kcal!=null &&
       existing?.daily_diet?.intake_kcal!=null && existing.daily_diet.resting_kcal!=null) continue;
     if(!header(ns)){await sleep(1200);ns=await read()}
@@ -226,10 +226,12 @@ async function run(kind:Kind){
     }
     if(kind==="sleep"){
       if(ns.some(n=>n.resourceId.endsWith("/day_time_period") && n.text==="零星小睡") && data.nap_minutes!=null) data.total_minutes=data.nap_minutes;
-      const more=ns.find(n=>n.text==="更多分析");
+      const more=ns.find(n=>[n.text,n.description].some(t=>/^(更多分析|展开详情|展开)$/.test(t.trim())));
       if(more){
-        const expanded=await after(more); Object.assign(data,parsePage("sleep",expanded));
-        if(data.awake_count==null){await c.swipe(false);Object.assign(data,parsePage("sleep",await read()))}
+        let expanded=await after(more); Object.assign(data,parsePage("sleep",expanded));
+        const expand=expanded.find(n=>[n.text,n.description].some(t=>/^(展开详情|展开)$/.test(t.trim())));
+        if(expand){expanded=await after(expand);Object.assign(data,parsePage("sleep",expanded))}
+        if(data.sleep_hrv==null || data.breathing_quality==null){await c.swipe(false);Object.assign(data,parsePage("sleep",await read()))}
         if(!header(expanded) && !isHome(expanded)){await c.back();await sleep(400)}
         ns=await read();
         if(!header(ns) && !isHome(ns)){await c.swipe(true);ns=await read()}

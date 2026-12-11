@@ -11,7 +11,7 @@ export const columns = {
     "bed_time",
     "wake_time",
     "night_minutes", "nap_minutes", "latency_minutes", "efficiency_pct",
-    "sleep_hrv", "sleep_resp", "sleep_bpm", "sleep_spo2", "continuity_score",
+    "sleep_hrv", "sleep_resp", "sleep_bpm", "sleep_spo2", "continuity_score", "breathing_quality", "deep_pct", "light_pct", "rem_pct",
   ],
   daily_heart_rate: [
     "resting_bpm",
@@ -48,7 +48,7 @@ export const columns = {
     "lunch_kcal",
     "dinner_kcal",
     "snack_kcal",
-    "water_ml", "resting_kcal",
+    "water_ml", "resting_kcal", "meals", "foods", "missing_macro_foods",
   ],
 } as const;
 export type Table = keyof typeof columns;

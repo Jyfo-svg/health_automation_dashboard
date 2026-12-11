@@ -110,6 +110,16 @@ const sleeping = fixture(
   ],
   [["7小时42分", "0"]],
 );
+const cards = ["深睡比例，23% 正常", "浅睡比例，65% 偏高", "快速眼动比例，12% 正常",
+  "呼吸质量，98分 正常", "平均心率变异性(HRV)，69毫秒", "入睡01:42", "醒来07:35"];
+const expandedMetrics = cards.map(description => ({
+  ...sleeping[0], text: "", description, resourceId: "health:id/sleep_expand_card",
+}));
+assert.deepEqual(parsePage("sleep", expandedMetrics), {
+  deep_pct:23, light_pct:65, rem_pct:12, breathing_quality:98, sleep_hrv:69,
+  bed_time:"01:42", wake_time:"07:35",
+});
+assert.deepEqual(parsePage("diet", fixture([["已记录餐次","2餐"],["食物记录条数","6条"]])), {meals:2,foods:6});
 const expandedSleep = fixture([
   ["睡眠分析与建议", "79分"],
   ["清醒次数", "2次"],

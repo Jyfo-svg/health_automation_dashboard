@@ -74,6 +74,10 @@ const rules: Record<string, Rule[]> = {
       latency_minutes: "入睡潜伏期",
       awake_minutes: "清醒|清醒时长",
     }).map(([k, l]): Rule => [k, l, duration]),
+    ["breathing_quality", "呼吸质量", score],
+    ["deep_pct", "深睡比例", numeric("%|％")],
+    ["light_pct", "浅睡比例", numeric("%|％")],
+    ["rem_pct", "快速眼动比例", numeric("%|％")],
     ["sleep_hrv", "睡眠平均心率变异性", numeric("毫秒|ms")],
     ["sleep_spo2", "睡眠平均血氧饱和度", numeric("%|％")],
     ["efficiency_pct", "睡眠效率", numeric("%|％")],
@@ -106,6 +110,9 @@ const rules: Record<string, Rule[]> = {
     ["protein_g", "蛋白质", displayedAmount("grams")],
     ["fat_g", "脂肪", displayedAmount("grams")],
     ["resting_kcal", "静息消耗", kcal],
+    ["meals", "饮食记录餐次数|已记录餐次", numeric("次|餐")],
+    ["foods", "食物记录条数", numeric("条")],
+    ["missing_macro_foods", "有热量但三大营养素均为零的条数", numeric("条")],
     ["water_ml", "饮水量", numeric("毫升|ml")],
   ],
   workout: [
@@ -163,10 +170,14 @@ export function parsePage(
         const minutes = value && duration(value.text);
         if (minutes !== undefined) out[stages[n.text]] = minutes;
       }
+      for (const label of labels(n)) {
+        const match = label.trim().match(/^(?:\d{1,2}\/\d{1,2}\s*)?(入睡|醒来)\s*((?:[01]\d|2[0-3]):[0-5]\d)$/);
+        if (match) out[match[1] === "入睡" ? "bed_time" : "wake_time"] = match[2];
+      }
       if (!n.resourceId.endsWith("/sleep_expand_card")) continue;
-      const metric = n.description.match(/^(平均心率变异性\s*\(HRV\)|平均血氧饱和度|平均呼吸率|平均心率|深睡连续性|清醒次数)，\s*(\d+(?:\.\d+)?)/);
+      const metric = n.description.match(/^(平均心率变异性\s*\(HRV\)|平均血氧饱和度|平均呼吸率|平均心率|深睡连续性|清醒次数|呼吸质量|深睡比例|浅睡比例|快速眼动比例)[，,:：]\s*(\d+(?:\.\d+)?)/);
       if (metric) {
-        const fields: Record<string,string> = {"平均心率变异性(HRV)":"sleep_hrv",平均血氧饱和度:"sleep_spo2",平均呼吸率:"sleep_resp",平均心率:"sleep_bpm",深睡连续性:"continuity_score",清醒次数:"awake_count"};
+        const fields: Record<string,string> = {"平均心率变异性(HRV)":"sleep_hrv",平均血氧饱和度:"sleep_spo2",平均呼吸率:"sleep_resp",平均心率:"sleep_bpm",呼吸质量:"breathing_quality",深睡比例:"deep_pct",浅睡比例:"light_pct",快速眼动比例:"rem_pct",深睡连续性:"continuity_score",清醒次数:"awake_count"};
         out[fields[metric[1].replace(/\s/g,"")]] = Number(metric[2]);
       }
     }
@@ -241,7 +252,7 @@ export function uiDate(text: string, today: string): string | undefined {
 }
 export function parseWorkouts(nodes: UiNode[], today: string) {
   const types =
-    /^(户外跑步|室内跑步|跑步|健走|步行|户外步行|骑行|户外骑行|游泳|自由训练|力量训练|跳绳|登山|瑜伽)$/;
+    /^(户外跑步|室内跑步|跑步|健走|步行|户外步行|骑行|户外骑行|游泳|自由训练|力量训练|跳绳|登山|瑜伽|羽毛球|篮球)$/;
   const sorted = [...nodes].sort((a, b) => a.centerY - b.centerY),
     heads = sorted.filter((n) => labels(n).some((t) => types.test(t)));
   const result: { date: string; data: Record<string, string | number> }[] = [];
