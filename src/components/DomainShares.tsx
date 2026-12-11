@@ -1,3 +1,4 @@
+import DashboardSelect from "./DashboardSelect";
 import { useState } from "react";
 import type { Point } from "../utils/analytics";
 import { workoutTypes, type WorkoutDay, type WorkoutMetric } from "../utils/workouts";
@@ -20,11 +21,11 @@ export function MacroShare({ days }: { days: Point[] }) {
   })) : [];
   return <div className="pie">
     <h3>{title}</h3>
-    <select aria-label="营养素占比指标" value={energy ? "energy" : "grams"}
-      onChange={event => setEnergy(event.target.value === "energy")}>
+    <DashboardSelect aria-label="营养素占比指标" value={energy ? "energy" : "grams"}
+      onValue={event => setEnergy(event === "energy")}>
       <option value="grams">日均含量 (g)</option>
       <option value="energy">日均供能 (kcal)</option>
-    </select>
+    </DashboardSelect>
     <MetricDonut title={title} unit={energy ? "kcal" : "g"} data={data} />
     {partial > 0 && <small>所选区间有 {partial} 天含营养素缺项的食物，按已记录克数计算。</small>}
   </div>;
@@ -66,16 +67,16 @@ export function WorkoutShare({ daily }: { daily: Map<string, WorkoutDay> }) {
   return <div className="pie">
     <h3>{title}</h3>
     <div className="workout-share-controls">
-      <select aria-label="运动占比指标" value={metric}
-        onChange={event => setMetric(event.target.value === "minutes" ? "minutes" : "energy")}>
+      <DashboardSelect aria-label="运动占比指标" value={metric}
+        onValue={event => setMetric(event === "minutes" ? "minutes" : "energy")}>
         <option value="minutes">时长 (分钟)</option>
         <option value="energy">消耗热量 (kcal)</option>
-      </select>
-      <select aria-label="运动占比计算方式" value={average ? "average" : "total"}
-        onChange={event => setAverage(event.target.value === "average")}>
+      </DashboardSelect>
+      <DashboardSelect aria-label="运动占比计算方式" value={average ? "average" : "total"}
+        onValue={event => setAverage(event === "average")}>
         <option value="average">按次平均</option>
         <option value="total">区间总量</option>
-      </select>
+      </DashboardSelect>
     </div>
     <MetricDonut title={title} unit={metric === "minutes" ? "分钟" : "kcal"} data={data} />
     {average && <small>平均值按该指标有记录且次数已知的训练计算。</small>}

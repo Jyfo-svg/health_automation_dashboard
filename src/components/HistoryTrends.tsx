@@ -1,3 +1,4 @@
+import DashboardSelect from "./DashboardSelect";
 import { useState } from "react";
 import { ChartNoAxesCombined } from "lucide-react";
 import { historyColumns } from "../types/history";
@@ -19,11 +20,11 @@ export default function HistoryTrends({ chart, days }: {chart:Point[]; days:Poin
   const bar = metric.endsWith("_count") || ["hr_samples","foods","meals","missing_macro_foods"].includes(metric);
   return <section className="panel" id="history">
     <header><div className="heading"><i><ChartNoAxesCombined /></i><h2>历史指标趋势</h2></div>
-      <select aria-label="历史趋势指标" value={metric} onChange={e => select(e.target.value as HistoryKey)}>
+      <DashboardSelect aria-label="历史趋势指标" value={metric} onValue={e => select(e as HistoryKey)}>
         {Object.entries(groups).map(([group,keys]) => <optgroup key={group} label={group}>
           {keys.map(k => <option key={k} value={k}>{trendLabels[k]}</option>)}
         </optgroup>)}
-      </select>
+      </DashboardSelect>
     </header>
     {values.length ? <EChartBox label={label+"趋势"} option={{
       grid: {...grid,bottom:chart.length > 45 ? 58 : 34},

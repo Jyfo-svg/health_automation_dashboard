@@ -1,3 +1,4 @@
+import DashboardSelect from "./DashboardSelect";
 import { useState } from "react";
 import { num, oneDecimal, type Point } from "../utils/analytics";
 import { workoutTypes, type WorkoutDay, type WorkoutMetric } from "../utils/workouts";
@@ -14,11 +15,11 @@ export default function WorkoutHistory({ days, daily }: { days: Point[]; daily: 
   return <>
     <div className="workout-chart-heading">
       <h3>每日运动汇总 · 分项目{label}</h3>
-      <select aria-label="每日运动汇总指标" value={metric}
-        onChange={event => setMetric(event.target.value === "minutes" ? "minutes" : "energy")}>
+      <DashboardSelect aria-label="每日运动汇总指标" value={metric}
+        onValue={event => setMetric(event === "minutes" ? "minutes" : "energy")}>
         <option value="minutes">时长 (分钟)</option>
         <option value="energy">消耗热量 (kcal)</option>
-      </select>
+      </DashboardSelect>
     </div>
     <EChartBox label={`分项目运动${label}趋势`} option={{
       tooltip: {

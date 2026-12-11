@@ -1,3 +1,5 @@
+import PeriodSlider from "./PeriodSlider";
+import DashboardSelect from "./DashboardSelect";
 import { useState } from "react";
 import { Radar } from "lucide-react";
 import { day } from "../types/health";
@@ -73,12 +75,12 @@ export default function PeriodComparisonPanel({ points }: { points: Point[] }) {
           </i>
           <h2>双周期历史对比</h2>
         </div>
-        <select
+        <DashboardSelect
           aria-label="周期预设"
           value={mode}
-          onChange={(e) => {
-            M(e.target.value);
-            if (e.target.value === "custom") D(dates);
+          onValue={(e) => {
+            M(e);
+            if (e === "custom") D(dates);
           }}
         >
           {[7, 14, 30].map((n) => (
@@ -87,22 +89,16 @@ export default function PeriodComparisonPanel({ points }: { points: Point[] }) {
             </option>
           ))}
           <option value="custom">自定义周期</option>
-        </select>
+        </DashboardSelect>
       </header>
-      <div className="dates">
-        {dates.map((d, i) => (
-          <label key={i}>
-            {["周期 A", "至", "周期 B", "至"][i]}{" "}
-            <input
-              type="date"
-              value={d}
-              onChange={(e) => {
-                D(dates.map((v, j) => (j === i ? e.target.value : v)));
-                M("custom");
-              }}
-            />
-          </label>
-        ))}
+      <div className="period-pair">
+        {[0,2].map(i => <PeriodSlider key={i} label={i ? "周期 B" : "周期 A"}
+          first={[points[0]?.date ?? day(), day(-59,latest)].sort()[0]} last={day(0,latest)}
+          start={dates[i]} end={dates[i+1]} onChange={(start,end) => {
+            const next = [...dates];
+            next.splice(i,2,start,end);
+            D(next); M("custom");
+          }} />)}
       </div>
       {!dates.every(Boolean) || dates[0] > dates[1] || dates[2] > dates[3] ? (
         <p>请检查两个周期的起止日期。</p>

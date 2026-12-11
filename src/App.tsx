@@ -1,3 +1,5 @@
+import SlidingSelector from "./components/SlidingSelector";
+import DashboardSelect from "./components/DashboardSelect";
 import { useEffect, useState, useRef } from "react";
 import {
   Sun,
@@ -16,9 +18,7 @@ import {
   SlidersHorizontal,
   Flame,
   PanelLeft,
-  ChevronRight,
   Check,
-  Layers3,
   Clock3,
 } from "lucide-react";
 import { day, type Daily, type Log } from "./types/health";
@@ -160,7 +160,7 @@ export default function App() {
   const [rows, R] = useState<Daily[]>([]),
     [demo, D] = useState(false),
     [ready, Ready] = useState(false),
-    [windowN, W] = useState("30"),
+    [windowN, W] = useState("month"),
     [customStart, S] = useState(day(-29)),
     [customEnd, E] = useState(day()),
     [grain, G] = useState("day"),
@@ -252,7 +252,15 @@ export default function App() {
   }
   const first = rows[0]?.date ?? day(), last = rows.at(-1)?.date ?? day();
   const end = windowN === "custom" ? customEnd : last;
-  const start = windowN === "custom" ? customStart : windowN === "all" ? first : day(1-Number(windowN),new Date(last+"T12:00:00"));
+  const anchor = new Date(last+"T12:00:00");
+  const calendarStarts: Record<string,string> = {
+    week: day(-((anchor.getDay()+6)%7), anchor),
+    month: day(1-anchor.getDate(), anchor),
+    quarter: day(0,new Date(anchor.getFullYear(), 3*Math.floor(anchor.getMonth()/3), 1)),
+    year: last.slice(0,4)+"-01-01",
+  };
+  const calendarStart = calendarStarts[windowN] ?? first;
+  const start = windowN === "custom" ? customStart : calendarStart < first ? first : calendarStart;
   const all = rows.map(flatten),
     filtered = rows.filter((r) => r.date >= start && r.date <= end),
     points = filtered.map(flatten),
@@ -338,15 +346,13 @@ export default function App() {
             >
               <PanelLeft />
             </button>
-            <Layers3 />
-            工作空间 <ChevronRight size={13} /> <b>健康总览</b>
           </span>
           <div className="top-tools">
             <label className="theme-picker">
               {theme === "system" ? <Monitor /> : theme === "light" ? <Sun /> : <Moon />}
-              <select aria-label="显示主题" value={theme} onChange={e => setTheme(e.target.value as Theme)}>
+              <DashboardSelect aria-label="显示主题" value={theme} onValue={e => setTheme(e as Theme)}>
                 <option value="system">跟随系统</option><option value="light">浅色模式</option><option value="dark">深色模式</option>
-              </select>
+              </DashboardSelect>
             </label>
           <span className="local">
             <Clock3 />
@@ -383,35 +389,23 @@ export default function App() {
                 <CalendarDays />
                 统计区间
               </span>
-              <div className="seg">
-                {["7", "14", "30", "60", "90", "365", "all", "custom"].map((n) => (
-                  <button
-                    key={n}
-                    aria-pressed={windowN === n}
-                    className={windowN === n ? "on" : ""}
-                    onClick={() => {
-                      W(n);
-                      if (n === "custom") {
-                        S(start < first ? first : start);
-                        E(end);
-                      }
-                    }}
-                  >
-                    {n === "custom" ? "自定义" : n === "all" ? "全部" : "近" + n + "天"}
-                  </button>
-                ))}
-              </div>
+              <SlidingSelector label="统计区间" value={windowN}
+                options={[["week","本周"],["month","本月"],["quarter","本季"],["year","今年"],["all","全部"],["custom","自定义"]].map(([value,label]) => ({value,label}))}
+                onChange={next => {
+                  if (next === "custom" && windowN !== "custom") { S(start); E(end); }
+                  W(next);
+                }} />
             </div>
             <div className="filterline">
-              <select
+              <DashboardSelect
                 aria-label="聚合粒度"
                 value={grain}
-                onChange={(e) => G(e.target.value)}
+                onValue={(e) => G(e)}
               >
                 <option value="day">按日</option>
                 <option value="week">按周均值</option>
                 <option value="month">按月均值</option>
-              </select>
+              </DashboardSelect>
               <button
                 className={configure ? "on" : ""}
                 onClick={() => C(!configure)}

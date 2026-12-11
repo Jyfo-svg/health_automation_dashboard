@@ -1,3 +1,5 @@
+import SlidingSelector from "./SlidingSelector";
+import DashboardSelect from "./DashboardSelect";
 import { useState } from "react";
 import {
   ChartNoAxesCombined,
@@ -20,14 +22,14 @@ export default function MultiMetricExplorer({ points }: { points: Point[] }) {
     [scatter, S] = useState(false),
     [bar, T] = useState(true);
   const c = correlation(points, a, b),
-    select = (k: Metric, set: (m: Metric) => void) => (
-      <select value={k} onChange={(e) => set(e.target.value as Metric)}>
+    select = (label: string, k: Metric, set: (m: Metric) => void) => (
+      <DashboardSelect aria-label={label} value={k} onValue={(e) => set(e as Metric)}>
         {metricKeys.map((m) => (
           <option key={m} value={m}>
             {metrics[m][0]}
           </option>
         ))}
-      </select>
+      </DashboardSelect>
     );
   return (
     <section className="panel" id="explore">
@@ -38,25 +40,18 @@ export default function MultiMetricExplorer({ points }: { points: Point[] }) {
           </i>
           <h2>多指标关联分析</h2>
         </div>
-        <div className="seg">
-          <button className={!scatter ? "on" : ""} onClick={() => S(false)}>
-            <Activity />
-            趋势
-          </button>
-          <button className={scatter ? "on" : ""} onClick={() => S(true)}>
-            <ChartScatter />
-            散点
-          </button>
-        </div>
+        <SlidingSelector label="图表视图" value={scatter ? "scatter" : "trend"}
+          options={[{value:"trend", label:<><Activity/>趋势</>}, {value:"scatter", label:<><ChartScatter/>散点</>}]}
+          onChange={value => S(value === "scatter")} />
       </header>
       <div className="plot-tools">
         <label>
           <b className="dot" />
-          左轴 {select(a, A)}
+          左轴 {select("左轴指标", a, A)}
         </label>
         <label>
           <b className="dot purple" />
-          右轴 {select(b, B)}
+          右轴 {select("右轴指标", b, B)}
         </label>
         {!scatter && (
           <button onClick={() => T(!bar)}>
