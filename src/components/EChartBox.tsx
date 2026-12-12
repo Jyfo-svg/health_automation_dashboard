@@ -66,9 +66,6 @@ export function EChartBox({
       const key = String(current);
       if (previous !== null && previous !== key) {
         try { navigator.vibrate?.(40); } catch {}
-        el.classList.remove("chart-date-tick");
-        void el.offsetWidth;
-        el.classList.add("chart-date-tick");
       }
       previous = key;
     };

@@ -26,7 +26,8 @@ export default function PeriodComparisonPanel({ points }: { points: Point[] }) {
     ["deep_pct", "score", "protein_g", "balance_kcal", "resting_bpm", "workout_kcal"].map((k, i) => {
       const n = average(p, k);
       if (n === null) return null;
-      const score = i === 4 ? (n > 0 ? 46 / n * 100 : 0) : n / [25, 90, 130, 180, 1, 400][i] * 100;
+      if (k === "balance_kcal") return n > 100 ? 100 : Math.max(0, Math.min(99, Math.round(n)));
+      const score = i === 4 ? (n > 0 ? 46 / n * 100 : 0) : n / [25, 90, 130, 100, 1, 400][i] * 100;
       return Math.round(Math.min(100, Math.max(0, score)));
     });
   const series = [a, b].flatMap((p, i) => {
@@ -94,7 +95,6 @@ export default function PeriodComparisonPanel({ points }: { points: Point[] }) {
                 series: [{ type: "radar", data: series }],
               }}
             />
-            <small>满分参考：深睡 25% · 睡眠评分 90 · 蛋白质 130g · 热量盈余 180kcal · 静息心率 46bpm（越低越高分）· 运动记录消耗 400kcal</small>
             {series.length < 2 && <small>部分周期缺少完整六维数据</small>}
           </div>
           <div className="cmp-grid">

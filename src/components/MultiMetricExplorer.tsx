@@ -1,5 +1,5 @@
 import SlidingSelector from "./SlidingSelector";
-import MetricPicker from "./MetricPicker";
+import MetricPicker, { EMPTY_METRIC } from "./MetricPicker";
 import { catalog as metrics, availableMetrics } from "../utils/metricCatalog";
 import { useState } from "react";
 import {
@@ -20,8 +20,9 @@ export default function MultiMetricExplorer({ points, availability }: { points: 
     [scatter, S] = useState(false),
     [bar, T] = useState(true);
   const keys = availableMetrics(availability);
-  const a = keys.includes(selectedA) ? selectedA : keys[0] ?? "steps";
-  const b = keys.includes(selectedB) ? selectedB : keys[1] ?? keys[0] ?? "active_kcal";
+  const a = selectedA === EMPTY_METRIC || keys.includes(selectedA) ? selectedA : keys[0] ?? EMPTY_METRIC;
+  const b = selectedB === EMPTY_METRIC || keys.includes(selectedB) ? selectedB : keys[1] ?? keys[0] ?? EMPTY_METRIC;
+  const left = metrics[a], right = metrics[b];
   const c = correlation(points, a, b),
     select = (label: string, k: string, set: (m: string) => void) => (
       <MetricPicker label={label} value={k} keys={keys} onChange={set}/>
@@ -62,29 +63,29 @@ export default function MultiMetricExplorer({ points, availability }: { points: 
             ? {
                 grid,
                 tooltip: { trigger: "item" },
-                xAxis: { ...yAxis, name: metrics[a][1] },
-                yAxis: { ...yAxis, name: metrics[b][1] },
-                series: [{ type: "scatter", data: c.pairs, symbolSize: 9 }],
+                xAxis: { ...yAxis, show: Boolean(left), name: left?.[1] },
+                yAxis: { ...yAxis, show: Boolean(right), name: right?.[1] },
+                series: left && right ? [{ type: "scatter", data: c.pairs, symbolSize: 9 }] : [],
               }
             : {
                 grid,
                 xAxis: xAxis(points.map((p) => p.date)),
                 yAxis: [
-                  { ...yAxis, name: metrics[a][1] },
-                  { ...yAxis, name: metrics[b][1], splitLine: { show: false } },
+                  { ...yAxis, show: Boolean(left), name: left?.[1], position: "left" },
+                  { ...yAxis, show: Boolean(right), name: right?.[1], position: "right", splitLine: { show: false } },
                 ],
                 series: [
-                  {
-                    name: metrics[a][0],
-                    type: bar ? "bar" : "line",
+                  left && {
+                    name: left[0],
+                    type: bar ? "bar" as const : "line" as const,
                     barMaxWidth: 15,
                     itemStyle: { borderRadius: [3, 3, 0, 0], color: colors[0] },
                     showSymbol: false,
                     data: points.map((p) => p.v[a] ?? null),
                   },
-                  {
-                    name: metrics[b][0],
-                    type: "line",
+                  right && {
+                    name: right[0],
+                    type: "line" as const,
                     smooth: 0.25,
                     yAxisIndex: 1,
                     showSymbol: false,
@@ -92,14 +93,14 @@ export default function MultiMetricExplorer({ points, availability }: { points: 
                     lineStyle: { width: 2.5 },
                     data: points.map((p) => p.v[b] ?? null),
                   },
-                ],
+                ].filter(series => series !== undefined),
               }
         }
       />
       <footer className="insight">
         <span className="dot" />
         皮尔逊相关系数 <strong>r = {num(c.r, 3)}</strong>
-        <span>{c.label}</span>
+        <span>{left && right ? c.label : "请选择两个指标以计算相关性"}</span>
         <small>{c.n} 组有效样本</small>
       </footer>
     </section>

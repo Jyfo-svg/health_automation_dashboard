@@ -33,7 +33,6 @@ import {
 import { api, isStaticMode, loadStaticSnapshot } from "./utils/api";
 import MultiMetricExplorer from "./components/MultiMetricExplorer";
 import PeriodComparisonPanel from "./components/PeriodComparisonPanel";
-import HistoryTrends from "./components/HistoryTrends";
 import DomainCharts, { type Domain } from "./components/DomainCharts";
 import ManualEntryModal from "./components/ManualEntryModal";
 import EmulatorSyncModal from "./components/EmulatorSyncModal";
@@ -45,7 +44,6 @@ const sections = [
   ["overview", "核心指标总览", LayoutDashboard],
   ["explore", "多指标关联分析", ChartNoAxesCombined],
   ["compare", "双周期历史对比", Radar],
-  ["history", "历史指标趋势", ChartNoAxesCombined],
   ["sleep", "睡眠结构", Moon],
   ["heart", "心率区间", HeartPulse],
   ["sport", "运动消耗与明细", Footprints],
@@ -483,7 +481,6 @@ export default function App() {
           {modules.includes("compare") && (
             <PeriodComparisonPanel points={all} />
           )}
-          {modules.includes("history") && <HistoryTrends chart={chart} days={timeline} availability={availability} />}
           {sections
             .slice(4)
             .filter(([id]) => modules.includes(id))

@@ -281,8 +281,7 @@ p {
   border-radius: 7px;
   flex-wrap: wrap;
 }
-.filters, .filters .filterline, .filters .seg, #history .insight { flex-wrap: wrap; }
-#history select { max-width: 100%; }
+.filters, .filters .filterline, .filters .seg { flex-wrap: wrap; }
 .seg button {
   border: none;
   background: transparent;
@@ -801,23 +800,12 @@ option { background: var(--surface); color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .choice-menu, .choice-trigger svg, .slide-fill { transition: none; } }
 
 
-.metric-picker { position: relative; display: inline-flex; min-width: 0; }
-.metric-picker > button { max-width: 100%; background: var(--soft); }
-.metric-popover { position: absolute; z-index: 50; top: calc(100% + 6px); left: 0; display: flex; width: max-content; max-width: min(440px, 85vw); background: var(--surface); border: 1px solid var(--edge); border-radius: 12px; box-shadow: 0 8px 28px #142d2926; padding: 5px; }
-.metric-groups, .metric-options { display: flex; flex-direction: column; gap: 3px; padding: 3px; }
-.metric-groups { min-width: 116px; }
-.metric-options { border-left: 1px solid var(--line); max-height: 320px; overflow-y: auto; max-width: 250px; }
-.metric-popover button { border: 0; justify-content: space-between; text-align: left; white-space: normal; min-height: 40px; }
-.metric-popover button[aria-pressed="true"] { background: var(--tint); color: var(--brand); }
-.metric-popover button:disabled { opacity: .4; cursor: default; }
-.plot-tools label { overflow: visible; }
-.chart-date-tick { animation: chart-date-tick 160ms ease-out; }
-@keyframes chart-date-tick { from { box-shadow: inset 0 0 0 2px var(--brand); } to { box-shadow: inset 0 0 0 0 transparent; } }
-@media (prefers-reduced-motion: reduce) { .chart-date-tick { animation: none; } }
-@media (max-width: 600px) {
-  .metric-popover { position: fixed; top: auto; bottom: 20px; left: 12px; right: 12px; max-width: none; width: auto; }
-  .metric-options { max-width: none; flex: 1; max-height: 45vh; }
-}
 
-.metric-popover { position: fixed; }
-.metric-popover button { margin: 0; width: 100%; }
+.metric-choice:popover-open { display: flex; }
+.metric-groups, .metric-options { display: flex; flex-direction: column; min-width: 0; }
+.metric-groups { flex: none; }
+.metric-options { border-left: 1px solid var(--line); padding-left: 4px; }
+.metric-choice button { justify-content: space-between; gap: 8px; width: 100%; min-height: 36px; padding: 7px 10px; border: 0; text-align: left; white-space: normal; }
+.metric-choice button svg { flex: none; }
+.metric-choice button[aria-pressed="true"] { color: var(--brand); background: var(--tint); font-weight: 600; }
+.metric-choice button:disabled { opacity: .4; cursor: default; }

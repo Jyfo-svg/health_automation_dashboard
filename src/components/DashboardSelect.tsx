@@ -1,6 +1,8 @@
 import { Children, isValidElement, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
 
+import { useChoicePosition } from "./useChoicePosition";
+
 type Item = { value: string; text: string; group?: string };
 function choices(nodes: ReactNode, group?: string): Item[] {
   return Children.toArray(nodes).flatMap(node => {
@@ -28,23 +30,7 @@ export default function DashboardSelect({value, children, onValue, "aria-label":
     toggle(false);
     trigger.current?.focus({preventScroll:true});
   }
-  useLayoutEffect(() => {
-    if (!open) return;
-    function place() {
-      const panel = menu.current!, rect = trigger.current!.getBoundingClientRect();
-      const below = innerHeight - rect.bottom - 8, above = rect.top - 8;
-      const up = below < Math.min(260,panel.scrollHeight) && above > below;
-      panel.style.minWidth = rect.width+"px";
-      panel.style.maxHeight = Math.min(320, Math.max(40, up ? above : below))+"px";
-      panel.style.left = Math.max(4, Math.min(rect.left,innerWidth-panel.offsetWidth-4))+"px";
-      panel.style.top = (up ? rect.top-panel.offsetHeight+1 : rect.bottom-1)+"px";
-      panel.dataset.side = up ? "up" : "down";
-      trigger.current!.dataset.side = panel.dataset.side;
-    }
-    place();
-    window.addEventListener("resize", place); window.addEventListener("scroll", place, true);
-    return () => { window.removeEventListener("resize",place); window.removeEventListener("scroll",place,true); };
-  }, [open]);
+  useChoicePosition(open, trigger, menu);
   useLayoutEffect(() => {
     if (open) menu.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({block:"nearest"});
   }, [open,active]);
@@ -73,3 +59,4 @@ export default function DashboardSelect({value, children, onValue, "aria-label":
       </div>)}
     </div></>;
 }
+
