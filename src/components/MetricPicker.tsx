@@ -15,7 +15,6 @@ export default function MetricPicker({ label, value, keys, onChange }: {
   useChoicePosition(open, trigger, menu);
 
   const options = keys.filter(key => category(key) === group);
-  if (group === "饮食") options.push(EMPTY_METRIC);
 
   return <>
     <button ref={trigger} type="button" className="choice-trigger"
@@ -35,6 +34,14 @@ export default function MetricPicker({ label, value, keys, onChange }: {
           onClick={() => setGroup(name)}>
           {name}<ChevronRight size={14} aria-hidden="true" />
         </button>)}
+        <button type="button" aria-pressed={value === EMPTY_METRIC}
+          onClick={() => {
+            onChange(EMPTY_METRIC);
+            menu.current?.hidePopover();
+            trigger.current?.focus({ preventScroll: true });
+          }}>
+          留空{value === EMPTY_METRIC && <Check size={14} aria-hidden="true" />}
+        </button>
       </div>
       {group && <div className="metric-options" aria-label={group + "指标"}>
         {options.map(key => <button type="button" key={key} aria-pressed={key === value}
@@ -49,3 +56,4 @@ export default function MetricPicker({ label, value, keys, onChange }: {
     </div>
   </>;
 }
+
