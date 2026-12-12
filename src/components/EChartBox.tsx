@@ -43,6 +43,9 @@ export function EChartBox({
   const dark = useDarkTheme(), reduced = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null),
     instance = useRef<echarts.EChartsType | null>(null);
+  const touchEnabled = useRef(false);
+  const axes = Array.isArray(option.xAxis) ? option.xAxis : [option.xAxis];
+  touchEnabled.current = axes.some(axis => axis?.type === "category");
   useEffect(() => {
     const el = ref.current!,
       styles = getComputedStyle(el),
@@ -59,12 +62,13 @@ export function EChartBox({
       });
     instance.current = c;
     let previous: string | null = null;
+    let touchPointer: number | null = null;
     const feedback = (event: unknown) => {
       const axes = (event as {axesInfo?: {axisDim: string; value: unknown}[]}).axesInfo;
       const current = axes?.find(axis => axis.axisDim === "x")?.value;
       if (current == null) return;
       const key = String(current);
-      if (previous !== null && previous !== key) {
+      if (previous !== key && (previous !== null || touchPointer !== null)) {
         try { navigator.vibrate?.(40); } catch {}
       }
       previous = key;
@@ -72,10 +76,38 @@ export function EChartBox({
     c.on("updateAxisPointer", feedback);
     c.getZr().on("globalout", () => { previous = null; });
 
+    // Process touch pointers directly, including browsers that suppress simulated mouse moves.
+    const updateTouch = (event: PointerEvent) => {
+      if (event.pointerId !== touchPointer) return;
+      const rect = el.getBoundingClientRect();
+      c.dispatchAction({
+        type: "updateAxisPointer",
+        x: (event.clientX - rect.left) * el.clientWidth / rect.width,
+        y: (event.clientY - rect.top) * el.clientHeight / rect.height,
+      });
+    };
+    const startTouch = (event: PointerEvent) => {
+      if (!touchEnabled.current || event.pointerType !== "touch" || !event.isPrimary) return;
+      touchPointer = event.pointerId;
+      previous = null;
+      updateTouch(event);
+    };
+    const endTouch = (event: PointerEvent) => {
+      if (event.pointerId === touchPointer) touchPointer = null;
+    };
+    el.addEventListener("pointerdown", startTouch, true);
+    el.addEventListener("pointermove", updateTouch, true);
+    el.addEventListener("pointerup", endTouch, true);
+    el.addEventListener("pointercancel", endTouch, true);
+
     const ro = new ResizeObserver(() => c.resize());
     ro.observe(el);
     return () => {
       ro.disconnect();
+      el.removeEventListener("pointerdown", startTouch, true);
+      el.removeEventListener("pointermove", updateTouch, true);
+      el.removeEventListener("pointerup", endTouch, true);
+      el.removeEventListener("pointercancel", endTouch, true);
       c.dispose();
       instance.current = null;
     };
@@ -93,6 +125,7 @@ export function EChartBox({
           borderColor: dark ? "#486050" : "#c8dcd2",
           textStyle: { color: dark ? "#eef5f1" : "#1c382f" },
           padding: 10,
+          transitionDuration: 0,
           ...option.tooltip,
         },
       },
@@ -104,7 +137,7 @@ export function EChartBox({
       ref={ref}
       role="img"
       aria-label={label}
-      style={{ height, width: "100%", minWidth: 0 }}
+      style={{ height, width: "100%", minWidth: 0, touchAction: touchEnabled.current ? "pan-y pinch-zoom" : undefined }}
     />
   );
 }
