@@ -33,7 +33,7 @@ import {
 import { api, isStaticMode, loadStaticSnapshot } from "./utils/api";
 import MultiMetricExplorer from "./components/MultiMetricExplorer";
 import PeriodComparisonPanel from "./components/PeriodComparisonPanel";
-import DomainCharts, { type Domain } from "./components/DomainCharts";
+import DomainCharts, { domains, type Domain } from "./components/DomainCharts";
 import ManualEntryModal from "./components/ManualEntryModal";
 import EmulatorSyncModal from "./components/EmulatorSyncModal";
 import { EChartBox } from "./components/EChartBox";
@@ -482,7 +482,7 @@ export default function App() {
             <PeriodComparisonPanel points={all} />
           )}
           {sections
-            .slice(4)
+            .filter(([id]) => id in domains)
             .filter(([id]) => modules.includes(id))
             .map(([id]) => (
               <DomainCharts
