@@ -8,10 +8,10 @@ import { EChartBox, grid, xAxis, yAxis } from "./EChartBox";
 const trendLabels = { ...historyColumns, breathing_quality: "睡眠呼吸质量（分）" };
 type HistoryKey = keyof typeof trendLabels;
 const groups: Record<string, HistoryKey[]> = {
-  睡眠: ["breathing_quality","sleep_hrv","sleep_spo2","sleep_resp","sleep_bpm","efficiency_pct","latency_minutes","continuity_score","night_minutes","nap_minutes","deep_pct","light_pct","rem_pct","awake_count"],
-  心率与活动: ["hr_samples","avg_bpm","ring_kcal","moderate_minutes","activity_hours"],
-  运动: ["workout_count","workout_minutes","workout_kcal","workout_max_bpm","run_count","run_minutes","run_km","training_count","training_minutes","badminton_count","badminton_minutes","basketball_count","basketball_minutes"],
-  饮食: ["balance_kcal","resting_kcal","meals","foods","missing_macro_foods"],
+  睡眠: ["breathing_quality","sleep_hrv","sleep_spo2","sleep_resp","sleep_bpm","continuity_score","night_minutes","nap_minutes","deep_pct","light_pct","rem_pct","awake_count"],
+  心率与活动: ["ring_kcal","activity_hours"],
+  运动: ["workout_count","workout_minutes","workout_kcal","run_count","run_minutes","run_km","training_count","training_minutes","badminton_count","badminton_minutes","basketball_count","basketball_minutes"],
+  饮食: ["balance_kcal","resting_kcal"],
 };
 export default function HistoryTrends({ chart, days }: {chart:Point[]; days:Point[]}) {
   const [metric, select] = useState<HistoryKey>("sleep_hrv");
