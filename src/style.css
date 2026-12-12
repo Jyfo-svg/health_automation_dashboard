@@ -801,11 +801,12 @@ option { background: var(--surface); color: var(--ink); }
 
 
 
-.metric-choice:popover-open { display: flex; }
-.metric-groups, .metric-options { display: flex; flex-direction: column; min-width: 0; }
+.metric-choice { overflow: hidden; }
+.metric-choice:popover-open { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.metric-groups, .metric-options { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .metric-groups { flex: none; }
 .metric-options { border-left: 1px solid var(--line); padding-left: 4px; }
-.metric-choice button { justify-content: space-between; gap: 8px; width: 100%; min-height: 36px; padding: 7px 10px; border: 0; text-align: left; white-space: normal; }
+.metric-choice button { flex-shrink: 0; justify-content: space-between; gap: 8px; width: 100%; min-height: 36px; padding: 7px 10px; border: 0; text-align: left; white-space: normal; }
 .metric-choice button svg { flex: none; }
 .metric-choice button[aria-pressed="true"] { color: var(--brand); background: var(--tint); font-weight: 600; }
 .metric-choice button:disabled { opacity: .4; cursor: default; }
