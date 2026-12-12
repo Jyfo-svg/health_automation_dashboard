@@ -1,3 +1,4 @@
+import PeriodSlider from "./components/PeriodSlider";
 import SlidingSelector from "./components/SlidingSelector";
 import DashboardSelect from "./components/DashboardSelect";
 import { useEffect, useState, useRef } from "react";
@@ -415,23 +416,17 @@ export default function App() {
             </div>
           </div>
           {windowN === "custom" && (
-            <div className="dates">
-              <input
-                aria-label="开始日期"
-                type="date"
-                value={customStart}
-                min={first} max={customEnd || last}
-                onChange={(e) => S(e.target.value)}
-              />
-              至
-              <input
-                aria-label="结束日期"
-                type="date"
-                value={customEnd}
-                min={customStart || first} max={last}
-                onChange={(e) => E(e.target.value)}
-              />
-            </div>
+            <PeriodSlider
+              label="自定义统计区间"
+              first={first}
+              last={last}
+              start={start}
+              end={end}
+              onChange={(nextStart, nextEnd) => {
+                S(nextStart);
+                E(nextEnd);
+              }}
+            />
           )}
           {configure && (
             <div className="pills">
