@@ -21,37 +21,13 @@ export default function PeriodComparisonPanel({ points }: { points: Point[] }) {
   const [a, b] = [0, 2].map((i) =>
     points.filter((p) => p.date >= dates[i] && p.date <= dates[i + 1]),
   );
-  const dims = [
-    "睡眠评分",
-    "深睡充足度",
-    "静息心肺度",
-    "步数活跃度",
-    "运动消耗度",
-    "蛋白质达标度",
-  ];
+  const dims = ["深睡充足度", "睡眠评分", "蛋白质达标度", "热量达标度", "静息心肺度", "运动消耗度"];
   const radar = (p: Point[]) =>
-    [
-      "score",
-      "deep_minutes",
-      "resting_bpm",
-      "steps",
-      "active_kcal",
-      "protein_g",
-    ].map((k, i) => {
+    ["deep_pct", "score", "protein_g", "balance_kcal", "resting_bpm", "workout_kcal"].map((k, i) => {
       const n = average(p, k);
-      return n === null
-        ? null
-        : Math.round(
-            Math.min(
-              100,
-              Math.max(
-                0,
-                i === 2
-                  ? (100 - n) * 2.5
-                  : (n / [100, 100, 1, 10000, 500, 90][i]) * 100,
-              ),
-            ),
-          );
+      if (n === null) return null;
+      const score = i === 4 ? (n > 0 ? 46 / n * 100 : 0) : n / [25, 90, 130, 180, 1, 400][i] * 100;
+      return Math.round(Math.min(100, Math.max(0, score)));
     });
   const series = [a, b].flatMap((p, i) => {
     const value = radar(p);
@@ -118,6 +94,7 @@ export default function PeriodComparisonPanel({ points }: { points: Point[] }) {
                 series: [{ type: "radar", data: series }],
               }}
             />
+            <small>满分参考：深睡 25% · 睡眠评分 90 · 蛋白质 130g · 热量盈余 180kcal · 静息心率 46bpm（越低越高分）· 运动记录消耗 400kcal</small>
             {series.length < 2 && <small>部分周期缺少完整六维数据</small>}
           </div>
           <div className="cmp-grid">
@@ -146,3 +123,4 @@ export default function PeriodComparisonPanel({ points }: { points: Point[] }) {
     </section>
   );
 }
+

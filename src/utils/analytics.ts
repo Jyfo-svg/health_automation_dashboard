@@ -53,10 +53,11 @@ export function flatten(d: Daily): Point {
       ? v.total_kcal - v.intake_kcal
       : null;
   if (v.deficit != null) v.balance_kcal ??= -v.deficit;
-  if (v.night_minutes != null && v.night_minutes > 0) {
+  const sleepMinutes = v.night_minutes ?? (v.deep_minutes != null && v.light_minutes != null && v.rem_minutes != null ? v.deep_minutes + v.light_minutes + v.rem_minutes : null);
+  if (sleepMinutes != null && sleepMinutes > 0) {
     for (const stage of ["deep", "light", "rem"]) {
       const minutes = v[stage + "_minutes"];
-      if (minutes != null) v[stage + "_pct"] ??= 100 * minutes / v.night_minutes;
+      if (minutes != null) v[stage + "_pct"] ??= 100 * minutes / sleepMinutes;
     }
   }
   if (d.workouts.length || v.workout_count === 0) {
@@ -164,3 +165,4 @@ export function compare(a: Point[], b: Point[], k: Metric) {
         : null,
   };
 }
+

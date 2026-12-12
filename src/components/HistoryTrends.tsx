@@ -1,30 +1,23 @@
-import DashboardSelect from "./DashboardSelect";
+import MetricPicker from "./MetricPicker";
+import SlidingSelector from "./SlidingSelector";
+import { catalog, availableMetrics } from "../utils/metricCatalog";
 import { useState } from "react";
 import { ChartNoAxesCombined } from "lucide-react";
-import { historyColumns } from "../types/history";
+
 import { average, num, type Point } from "../utils/analytics";
 import { EChartBox, grid, xAxis, yAxis } from "./EChartBox";
 
-const trendLabels = { ...historyColumns, breathing_quality: "睡眠呼吸质量（分）" };
-type HistoryKey = keyof typeof trendLabels;
-const groups: Record<string, HistoryKey[]> = {
-  睡眠: ["breathing_quality","sleep_hrv","sleep_spo2","sleep_resp","sleep_bpm","continuity_score","night_minutes","nap_minutes","deep_pct","light_pct","rem_pct","awake_count"],
-  心率与活动: ["ring_kcal","activity_hours"],
-  运动: ["workout_count","workout_minutes","workout_kcal","run_count","run_minutes","run_km","training_count","training_minutes","badminton_count","badminton_minutes","basketball_count","basketball_minutes"],
-  饮食: ["balance_kcal","resting_kcal"],
-};
-export default function HistoryTrends({ chart, days }: {chart:Point[]; days:Point[]}) {
-  const [metric, select] = useState<HistoryKey>("sleep_hrv");
-  const label = trendLabels[metric], [name, unit] = label.slice(0,-1).split("（");
+export default function HistoryTrends({ chart, days, availability }: {chart:Point[]; days:Point[]; availability:Point[]}) {
+  const keys = availableMetrics(availability);
+  const [selected, select] = useState("sleep_hrv");
+  const metric = keys.includes(selected) ? selected : keys[0] ?? "sleep_hrv";
+  const [bar, setBar] = useState(false);
+  const [name, unit] = catalog[metric], label = name + "（" + unit + "）";
   const values = days.flatMap(p => p.v[metric] == null ? [] : [p.v[metric]!]);
-  const bar = metric.endsWith("_count") || ["hr_samples","foods","meals","missing_macro_foods"].includes(metric);
   return <section className="panel" id="history">
     <header><div className="heading"><i><ChartNoAxesCombined /></i><h2>历史指标趋势</h2></div>
-      <DashboardSelect aria-label="历史趋势指标" value={metric} onValue={e => select(e as HistoryKey)}>
-        {Object.entries(groups).map(([group,keys]) => <optgroup key={group} label={group}>
-          {keys.map(k => <option key={k} value={k}>{trendLabels[k]}</option>)}
-        </optgroup>)}
-      </DashboardSelect>
+      <MetricPicker label="历史趋势指标" value={metric} keys={keys} onChange={select}/>
+      <SlidingSelector label="历史趋势图表类型" value={bar ? "bar" : "line"} options={[{value:"bar",label:"柱状"},{value:"line",label:"折线"}]} onChange={v => setBar(v === "bar")} />
     </header>
     {values.length ? <EChartBox label={label+"趋势"} option={{
       grid: {...grid,bottom:chart.length > 45 ? 58 : 34},
@@ -38,3 +31,4 @@ export default function HistoryTrends({ chart, days }: {chart:Point[]; days:Poin
       <small>有效 {values.length} / {days.length} 天</small></footer>
   </section>;
 }
+

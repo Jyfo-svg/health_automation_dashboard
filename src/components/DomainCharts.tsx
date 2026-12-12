@@ -48,13 +48,15 @@ export default function DomainCharts({
     kind === "sleep"
       ? [
           ...[
-            "deep_minutes",
-            "light_minutes",
-            "rem_minutes",
-            "awake_minutes",
+            "deep_pct",
+            "light_pct",
+            "rem_pct",
+            "awake_count",
           ].map((k, i) =>
             series(k, ["深睡", "浅睡", "快速眼动", "清醒"][i], "bar", {
-              stack: "sleep",
+              stack: i < 3 ? "sleep" : undefined,
+              yAxisIndex: i === 3 ? 2 : 0,
+              tooltip: { valueFormatter: (value: unknown) => value == null ? "—" : i === 3 ? String(value) + "次" : Number(value).toFixed(1) + " %" },
             }),
           ),
           series("score", "睡眠评分", "line", { yAxisIndex: 1 }),
@@ -80,7 +82,7 @@ export default function DomainCharts({
               ),
             },
             series("resting_bpm", "静息心率", "line"),
-            series("avg_bpm", "日均心率", "line", {
+            series("max_bpm", "最高心率", "line", {
               lineStyle: { type: "dashed" },
             }),
           ]
@@ -115,7 +117,8 @@ export default function DomainCharts({
     yAxis: [
       {
         ...yAxis,
-        name: { sleep: "分钟", heart: "bpm", sport: "步", diet: "kcal" }[kind],
+        ...(kind === "sleep" ? { max: 100 } : {}),
+        name: { sleep: "%", heart: "bpm", sport: "步", diet: "kcal" }[kind],
       },
       ...(["sleep", "sport"].includes(kind)
         ? [
@@ -126,6 +129,7 @@ export default function DomainCharts({
             },
           ]
         : []),
+      ...(kind === "sleep" ? [{...yAxis, name:"次", position:"right" as const, offset:36, minInterval:1, splitLine:{show:false}}] : []),
     ],
     series: lines,
   };
@@ -161,3 +165,4 @@ export default function DomainCharts({
     </section>
   );
 }
+

@@ -1,5 +1,6 @@
 import SlidingSelector from "./SlidingSelector";
-import DashboardSelect from "./DashboardSelect";
+import MetricPicker from "./MetricPicker";
+import { catalog as metrics, availableMetrics } from "../utils/metricCatalog";
 import { useState } from "react";
 import {
   ChartNoAxesCombined,
@@ -8,28 +9,22 @@ import {
   Activity,
 } from "lucide-react";
 import {
-  metricKeys,
-  metrics,
   correlation,
   num,
   type Point,
-  type Metric,
 } from "../utils/analytics";
 import { EChartBox, grid, xAxis, yAxis, colors } from "./EChartBox";
-export default function MultiMetricExplorer({ points }: { points: Point[] }) {
-  const [a, A] = useState<Metric>("steps"),
-    [b, B] = useState<Metric>("active_kcal"),
+export default function MultiMetricExplorer({ points, availability }: { points: Point[]; availability: Point[] }) {
+  const [selectedA, A] = useState("steps"),
+    [selectedB, B] = useState("active_kcal"),
     [scatter, S] = useState(false),
     [bar, T] = useState(true);
+  const keys = availableMetrics(availability);
+  const a = keys.includes(selectedA) ? selectedA : keys[0] ?? "steps";
+  const b = keys.includes(selectedB) ? selectedB : keys[1] ?? keys[0] ?? "active_kcal";
   const c = correlation(points, a, b),
-    select = (label: string, k: Metric, set: (m: Metric) => void) => (
-      <DashboardSelect aria-label={label} value={k} onValue={(e) => set(e as Metric)}>
-        {metricKeys.map((m) => (
-          <option key={m} value={m}>
-            {metrics[m][0]}
-          </option>
-        ))}
-      </DashboardSelect>
+    select = (label: string, k: string, set: (m: string) => void) => (
+      <MetricPicker label={label} value={k} keys={keys} onChange={set}/>
     );
   return (
     <section className="panel" id="explore">
@@ -110,3 +105,4 @@ export default function MultiMetricExplorer({ points }: { points: Point[] }) {
     </section>
   );
 }
+

@@ -58,6 +58,23 @@ export function EChartBox({
           splitLine: { lineStyle: { color: line } }, splitArea: { areaStyle: { color: [surface, soft] } } },
       });
     instance.current = c;
+    let previous: string | null = null;
+    const feedback = (event: unknown) => {
+      const axes = (event as {axesInfo?: {axisDim: string; value: unknown}[]}).axesInfo;
+      const current = axes?.find(axis => axis.axisDim === "x")?.value;
+      if (current == null) return;
+      const key = String(current);
+      if (previous !== null && previous !== key) {
+        try { navigator.vibrate?.(40); } catch {}
+        el.classList.remove("chart-date-tick");
+        void el.offsetWidth;
+        el.classList.add("chart-date-tick");
+      }
+      previous = key;
+    };
+    c.on("updateAxisPointer", feedback);
+    c.getZr().on("globalout", () => { previous = null; });
+
     const ro = new ResizeObserver(() => c.resize());
     ro.observe(el);
     return () => {
@@ -112,3 +129,4 @@ export function xAxis(dates: string[]) {
     },
   };
 }
+
