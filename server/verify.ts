@@ -257,6 +257,45 @@ assert.deepEqual(
     ["2026-06-01", "户外跑步", 200],
   ],
 );
+const listWith12h = fixture([
+  ["户外跑步", ""],
+  ["12月13日", ""],
+  ["下午9:26", ""],
+  ["3.09", ""],
+  ["公里", ""],
+  ["00:16:09", ""],
+]);
+assert.deepEqual(parseWorkouts(listWith12h, "2026-12-13"), [
+  {
+    date: "2026-12-13",
+    data: {
+      type: "户外跑步",
+      start_time: "21:26",
+      duration_minutes: 16.15,
+      distance_km: 3.09,
+    },
+  },
+]);
+const trackDetailFallback = fixture([
+  ["户外跑步", ""],
+  ["3.09", ""],
+  ["公里", ""],
+  ["2026年12月13日 下午9:26", ""],
+  ["运动时长", "00:16:09"],
+  ["消耗", "210千卡"],
+  ["平均心率", "158 bpm"],
+]);
+assert.deepEqual(parseWorkoutDetail(trackDetailFallback), {
+  date: "2026-12-13",
+  data: {
+    type: "户外跑步",
+    start_time: "21:26",
+    duration_minutes: 16.15,
+    distance_km: 3.09,
+    kcal: 210,
+    avg_bpm: 158,
+  },
+});
 for (const type of ["骑行","户外骑行","羽毛球","篮球","室内跑步","健走","游泳"]) {
   assert.equal(parseWorkoutDetail(workoutDetailNodes.map((n,i)=>i ? n : {...n,text:type})),undefined);
 }

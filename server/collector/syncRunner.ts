@@ -354,22 +354,93 @@ async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
         }
         const before = pending.length;
         if (kind === "workout") {
-          const workoutRows = parseWorkouts(detail, date);
+          let workoutRows = parseWorkouts(detail, date);
           const direct = parseWorkoutDetail(detail);
           if (direct) workoutRows.push(direct);
           if (!workoutRows.length) {
-            const entry = detail.find(
+            let entry = detail.find(
               (n) =>
-                collectedSport(n.text) && !n.resourceId.endsWith(":id/action_bar_title"),
+                labels(n).some((t) => collectedSport(t)) &&
+                !n.resourceId.endsWith(":id/action_bar_title"),
             );
-            if (entry) {
+            for (let attempt = 0; !workoutRows.length && !entry && attempt < 4; attempt++) {
+              if (attempt === 2) await client.swipe(false);
+              await sleep(800);
+              detail = await screen();
+              workoutRows = parseWorkouts(detail, date);
+              const retryDirect = parseWorkoutDetail(detail);
+              if (retryDirect) workoutRows.push(retryDirect);
+              if (!workoutRows.length) {
+                entry = detail.find(
+                  (n) =>
+                    labels(n).some((t) => collectedSport(t)) &&
+                    !n.resourceId.endsWith(":id/action_bar_title"),
+                );
+              }
+            }
+            if (!workoutRows.length && entry) {
               await client.tap(entry);
-              await sleep(900);
-              const selected = parseWorkoutDetail(await screen());
+              await sleep(1100);
+              const trackNodes = await screen();
+              let mergedNodes = trackNodes;
+              const detailTab = find(trackNodes, /^详情$/);
+              if (detailTab) {
+                await client.tap(detailTab);
+                await sleep(800);
+                mergedNodes = [...trackNodes, ...(await screen())];
+              }
+              const selected = parseWorkoutDetail(mergedNodes);
               if (selected) workoutRows.push(selected);
+              else {
+                note(
+                  "运动详情页未识别日期/项目，可见文本：" +
+                    trackNodes.flatMap(labels).filter(Boolean).slice(0, 20).join("、"),
+                );
+              }
               await client.back();
               await sleep(450);
             }
+          } else {
+            // If today's workout from list view lacks kcal or avg_bpm, tap it to enrich from Detail tab
+            const incompleteToday = workoutRows.find(
+              (r) => r.date === date && (r.data.kcal == null || r.data.avg_bpm == null),
+            );
+            const entry = incompleteToday
+              ? detail.find(
+                  (n) =>
+                    labels(n).some((t) => collectedSport(t)) &&
+                    !n.resourceId.endsWith(":id/action_bar_title"),
+                )
+              : undefined;
+            if (incompleteToday && entry) {
+              await client.tap(entry);
+              await sleep(1100);
+              const trackNodes = await screen();
+              let mergedNodes = trackNodes;
+              const detailTab = find(trackNodes, /^详情$/);
+              if (detailTab) {
+                await client.tap(detailTab);
+                await sleep(800);
+                mergedNodes = [...trackNodes, ...(await screen())];
+              }
+              const enriched = parseWorkoutDetail(mergedNodes);
+              if (enriched && enriched.date === incompleteToday.date) {
+                incompleteToday.data = { ...incompleteToday.data, ...enriched.data };
+              }
+              await client.back();
+              await sleep(450);
+            }
+          }
+          if (workoutRows.length) {
+            note(
+              "运动记录：" +
+                workoutRows.map((r) => `${r.date} ${r.data.start_time ?? ""} ${r.data.type}`).join("；"),
+            );
+          } else {
+            note(
+              "运动记录页未识别到条目，可见文本：" +
+                detail.flatMap(labels).filter(Boolean).slice(0, 25).join("、"),
+            );
           }
           pending.push(...workoutRows.map((r) => ({ ...r, table })));
         } else {

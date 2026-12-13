@@ -258,6 +258,15 @@ export function collectedSport(label:string) {
     default: return undefined;
   }
 }
+function clock12Or24(text: string): string | undefined {
+  const m = text.trim().match(/^(上午|下午)?\s*(\d{1,2}):([0-5]\d)$/);
+  if (!m) return;
+  let hour = Number(m[2]);
+  if (m[1] === "下午" && hour < 12) hour += 12;
+  if (m[1] === "上午" && hour === 12) hour = 0;
+  if (hour > 23) return;
+  return String(hour).padStart(2, "0") + ":" + m[3];
+}
 export function parseWorkouts(nodes: UiNode[], today: string) {
   const types =
     /^(户外跑步|室内跑步|跑步|健走|步行|户外步行|骑行|户外骑行|游泳|自由训练|力量训练|跳绳|登山|瑜伽|羽毛球|篮球)$/;
@@ -279,14 +288,18 @@ export function parseWorkouts(nodes: UiNode[], today: string) {
       .map((t) => uiDate(t, today))
       .filter(Boolean)
       .at(-1);
-    const stamp = words.find((w) => uiDate(w, today) && /\d\d:\d\d/.test(w));
-    const date = stamp ? uiDate(stamp, today) : heading;
+    const stamp = words.find((w) => uiDate(w, today) && /\d{1,2}:\d{2}/.test(w));
+    const date =
+      (stamp ? uiDate(stamp, today) : undefined) ??
+      words.map((w) => uiDate(w, today)).find(Boolean) ??
+      heading;
     const data = parsePage("workout", block);
     data.type = project;
+    const stampTime = stamp?.match(/(?:上午|下午)?\s*\d{1,2}:[0-5]\d/)?.[0];
     const start =
       data.start_time ??
-      words.find((w) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(w)) ??
-      stamp?.match(/\b(?:[01]\d|2[0-3]):[0-5]\d\b/)?.[0];
+      words.map(clock12Or24).find(Boolean) ??
+      (stampTime ? clock12Or24(stampTime) : undefined);
     for (const [field, pattern, read] of [
       ["duration_minutes", /^(?:\d+:)?\d+:\d{2}$|小时|分钟/, duration],
       ["distance_km", /公里|km$/i, numeric("公里|km")],
@@ -299,18 +312,32 @@ export function parseWorkouts(nodes: UiNode[], today: string) {
         .find((v) => v !== undefined);
       if (value !== undefined) data[field] = value;
     }
+    if (data.distance_km == null) {
+      const unitIdx = words.findIndex((w) => /^(?:公里|km)$/i.test(w.trim()));
+      if (unitIdx > 0) {
+        const dist = numeric("公里|km")(words[unitIdx - 1]);
+        if (dist !== undefined) data.distance_km = dist;
+      }
+    }
     if (date && start)
       result.push({ date, data: { ...data, start_time: start } });
   }
   return result;
 }
 export function parseWorkoutDetail(nodes: UiNode[]) {
-  const title = nodes
-    .find((n) => n.resourceId.endsWith(":id/action_bar_title"))
-    ?.text.trim();
-  const stamp = nodes
-    .find((n) => n.resourceId.endsWith(":id/track_detail_showtime"))
-    ?.text.trim();
+  const title =
+    nodes.find((n) => n.resourceId.endsWith(":id/action_bar_title"))?.text.trim() ??
+    nodes.flatMap(labels).find((t) => collectedSport(t));
+  const stamp =
+    nodes.find((n) => n.resourceId.endsWith(":id/track_detail_showtime"))?.text.trim() ??
+    nodes
+      .flatMap(labels)
+      .find((t) =>
+        /^(\d{4})年(\d{1,2})月(\d{1,2})日\s*(上午|下午)?\s*(\d{1,2}):(\d{2})/.test(
+          t.trim(),
+        ),
+      )
+      ?.trim();
   const match = stamp?.match(
     /^(\d{4})年(\d{1,2})月(\d{1,2})日\s*(上午|下午)?\s*(\d{1,2}):(\d{2})/,
   );
@@ -334,6 +361,14 @@ export function parseWorkoutDetail(nodes: UiNode[]) {
   if (distanceUnit === "公里" || distanceUnit === "km") {
     const distance = numeric("公里|km")(kcalText ?? "");
     if (distance !== undefined) data.distance_km = distance;
+  }
+  if (data.distance_km == null) {
+    const words = nodes.flatMap(labels);
+    const unitIdx = words.findIndex((w) => /^(?:公里|km)$/i.test(w.trim()));
+    if (unitIdx > 0) {
+      const distance = numeric("公里|km")(words[unitIdx - 1]);
+      if (distance !== undefined) data.distance_km = distance;
+    }
   }
   data.type = project;
   data.start_time = String(hour).padStart(2, "0") + ":" + minute;
