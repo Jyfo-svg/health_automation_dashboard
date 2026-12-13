@@ -66,17 +66,16 @@ export default function MultiMetricExplorer({ points, availability }: { points: 
           scatter
             ? {
                 grid,
-                tooltip: {
-                  trigger: "item",
+                tooltip: { trigger: "item" },
+                xAxis: { ...yAxis, show: Boolean(left), name: left?.[1] },
+                yAxis: { ...yAxis, show: Boolean(right), name: right?.[1] },
+                series: left && right ? [{ type: "scatter", data: c.pairs, symbolSize: 9, tooltip: {
                   formatter(params) {
                     const value = (Array.isArray(params) ? params[0] : params)?.value;
                     if (!Array.isArray(value)) return "";
                     return [left && left[0] + " " + formatValue(a, value[0]), right && right[0] + " " + formatValue(b, value[1])].filter(Boolean).join("\n");
                   },
-                },
-                xAxis: { ...yAxis, show: Boolean(left), name: left?.[1] },
-                yAxis: { ...yAxis, show: Boolean(right), name: right?.[1] },
-                series: left && right ? [{ type: "scatter", data: c.pairs, symbolSize: 9 }] : [],
+                }}] : [],
               }
             : {
                 grid,
