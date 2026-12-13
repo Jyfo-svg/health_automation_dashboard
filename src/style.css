@@ -810,3 +810,47 @@ option { background: var(--surface); color: var(--ink); }
 .metric-choice button svg { flex: none; }
 .metric-choice button[aria-pressed="true"] { color: var(--brand); background: var(--tint); font-weight: 600; }
 .metric-choice button:disabled { opacity: .4; cursor: default; }
+
+#cycling { font-variant-numeric: tabular-nums; }
+.ride-range, .ride-tools, .ride-line, .ride-tools label { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.ride-range, .ride-line { justify-content:space-between; }
+.ride-range { color:var(--muted); font-size:13px; gap:12px; }
+.ride-range input { min-width:0; padding:6px; color:var(--ink); }
+.ride-tools button[aria-pressed=true], .ride-stats button[aria-pressed=true] { color:var(--brand); background:var(--tint); border-color:var(--edge); }
+.ride-stats { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; margin:18px 0 10px; }
+.ride-stats button { display:grid; justify-content:start; text-align:left; gap:5px; padding:12px; border-radius:12px; white-space:normal; }
+.ride-stats strong { font-size:clamp(16px,1.45vw,23px); font-weight:650; }
+.ride-stats small,.ride-detail small { font-size:12px; font-weight:400; }
+.ride-stats span,.ride-note,.ride-line small,.ride-detail dt { color:var(--muted); font-size:12px; }
+.ride-line { margin:18px 0 12px; }
+.ride-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(270px,30%); gap:16px; }
+.ride-body .table-wrap { max-height:335px; }
+.ride-body td,.ride-body th { white-space:nowrap; text-align:right; }
+.ride-body td:first-child,.ride-body th:first-child { text-align:left; }
+.ride-body tbody tr { cursor:pointer; }
+.ride-body tr.ride-active,.ride-body tbody tr:hover { background:var(--tint); }
+.ride-body td button { padding:3px 0; border:none; background:transparent; color:var(--brand); }
+.ride-detail { background:var(--soft); padding:16px; border-radius:14px; }
+.ride-detail h3 { color:var(--brand); margin:0 0 12px; }
+.ride-detail dl { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0; }
+.ride-detail dd { margin:2px 0 0; font-weight:600; }
+@media(max-width:1160px) { .ride-stats {grid-template-columns:repeat(3,minmax(0,1fr));} }
+@media(max-width:840px) { .ride-body {grid-template-columns:minmax(0,1fr);} }
+@media(max-width:560px) {
+ .ride-stats {grid-template-columns:repeat(2,minmax(0,1fr));}
+ .ride-stats button {padding:9px;}
+ .ride-tools {gap:5px;}
+ .ride-tools button {padding:6px;}
+ .ride-range label {display:contents;}
+ .ride-range .ride-tools:first-child {font-size:0; width:100%;}
+ .ride-range .ride-to {font-size:12px;}
+ .ride-range .ride-tools:last-child {display:grid; grid-template-columns:repeat(3,1fr); width:100%;}
+ .ride-range input {font-size:12px; flex:1; width:126px;}
+ .ride-body .table-wrap {max-height:230px;}
+}
+
+
+@media(min-width:841px) {
+  .ride-body.compact { grid-template-columns:minmax(0,1fr); }
+  .ride-body.compact .ride-detail dl { grid-template-columns: repeat(5,minmax(0,1fr)); }
+}

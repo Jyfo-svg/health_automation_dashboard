@@ -65,7 +65,7 @@ export type Fields<T extends Table> = {
 export type Daily = {
   date: string;
   history?: History;
-  workouts: (Fields<"workouts"> & { source: Source })[];
+  workouts: (Fields<"workouts"> & { source: Source | "huawei" })[];
 } & { [T in Exclude<Table, "workouts">]?: Fields<T> & { source: Source | "csv"; csv_fields?: string[] } };
 export const defaults = {
   mumuInstallDir: "",

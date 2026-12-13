@@ -33,16 +33,20 @@ echarts.use([
 export const colors = ["#1aa184", "#9576d1", "#398cbb", "#dc9345", "#d96986"];
 export function EChartBox({
   option,
+  onCategory,
   height = 250,
   label = "数据图表",
 }: {
   option: EChartsOption;
   height?: number;
+  onCategory?: (index: number) => void;
   label?: string;
 }) {
   const dark = useDarkTheme(), reduced = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null),
     instance = useRef<echarts.EChartsType | null>(null);
+  const select = useRef(onCategory);
+  select.current = onCategory;
   const touchEnabled = useRef(false);
   const axes = Array.isArray(option.xAxis) ? option.xAxis : [option.xAxis];
   touchEnabled.current = axes.some(axis => axis?.type === "category");
@@ -61,6 +65,13 @@ export function EChartBox({
           splitLine: { lineStyle: { color: line } }, splitArea: { areaStyle: { color: [surface, soft] } } },
       });
     instance.current = c;
+    c.getZr().on("click", e => {
+      if (!select.current) return;
+      const point = [e.offsetX,e.offsetY];
+      if (!c.containPixel({gridIndex:0},point)) return;
+      const index = c.convertFromPixel({xAxisIndex:0},e.offsetX);
+      if (Number.isInteger(index)) select.current(index);
+    });
     let previous: string | null = null;
     let touchPointer: number | null = null;
     const feedback = (event: unknown) => {

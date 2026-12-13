@@ -34,6 +34,7 @@ jobs:
         run: |
           npx --no-install tsc --noEmit
           npm run verify:history
+          npm run verify:cycling
 
       - name: Build static Pages bundle
         run: npm run build:pages

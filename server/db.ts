@@ -45,6 +45,15 @@ for (const t of tables) {
 db.exec(
   "CREATE TABLE IF NOT EXISTS daily_history(date TEXT PRIMARY KEY, payload TEXT NOT NULL); CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS sync_logs(id INTEGER PRIMARY KEY,started_at TEXT NOT NULL,finished_at TEXT,status TEXT NOT NULL,trigger_type TEXT NOT NULL,summary TEXT NOT NULL,details TEXT NOT NULL)",
 );
+db.exec(`
+  CREATE TABLE IF NOT EXISTS strava_rides(id TEXT PRIMARY KEY, payload TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS huawei_sessions(date TEXT, start_time TEXT, type TEXT, payload TEXT NOT NULL,
+    PRIMARY KEY(date,start_time,type))
+`);
+export function saveSession(date:string, session:Daily["workouts"][number]) {
+  db.prepare("INSERT OR IGNORE INTO huawei_sessions VALUES(?,?,?,?)")
+    .run(date,session.start_time!,session.type!,JSON.stringify(session));
+}
 export function transaction<T>(fn: () => T) {
   db.exec("BEGIN IMMEDIATE");
   try {
@@ -78,6 +87,7 @@ export function upsert(
   date: string,
   data: Record<string, unknown>,
   source: Source,
+  restoring = false,
 ) {
   if (
     !tables.includes(table) ||
@@ -107,7 +117,7 @@ export function upsert(
   }
   if (table === "workouts" && (!data.type || !data.start_time))
     throw Error("运动项目和开始时间必填");
-  if (table === "workouts" && typeof data.type === "string") {
+  if (!restoring && table === "workouts" && typeof data.type === "string") {
     data = { ...data, type: normalizeWorkoutType(data.type) };
     if (data.type === "力量训练") {
       db.prepare("UPDATE OR IGNORE workouts SET type = ? WHERE date = ? AND start_time = ? AND type = ?")
@@ -154,6 +164,12 @@ export function records(start: string, end: string): Daily[] {
     const date = String(row.date);
     days.set(date, addHistory(days.get(date) ?? {date, workouts: []}, JSON.parse(String(row.payload))));
   }
+  for (const row of db.prepare("SELECT * FROM huawei_sessions WHERE date BETWEEN ? AND ? ORDER BY start_time").all(start,end)) {
+    const date=String(row.date), d=days.get(date) ?? {date,workouts:[]} as Daily;
+    if (!d.workouts.some(w=>w.start_time===row.start_time && normalizeWorkoutType(w.type??"")===row.type))
+      d.workouts.push(JSON.parse(String(row.payload)));
+    days.set(date,d);
+  }
   return [...days.values()].sort((a,b) => a.date.localeCompare(b.date));
 }
 
@@ -169,16 +185,34 @@ export function restoreSnapshot(days: Daily[]) {
       const rows = table === "workouts" ? day.workouts : [day[table]];
       for (const row of rows) {
         if (!row || row.source === "csv" || row.source === "demo") continue;
+        if (row.source === "huawei") {
+          saveSession(day.date,row);
+          continue;
+        }
         const values = row as Record<string, unknown>;
         const current = table === "workouts"
-          ? db.prepare("SELECT * FROM workouts WHERE date=? AND start_time=? AND type=?").get(day.date, String(values.start_time), String(values.type))
+          ? db.prepare("SELECT * FROM workouts WHERE date=? AND start_time=? AND type IN (?,?)")
+              .get(day.date, String(values.start_time), String(values.type), normalizeWorkoutType(String(values.type)))
           : db.prepare(`SELECT * FROM ${table} WHERE date=?`).get(day.date);
         const fromCsv = new Set("csv_fields" in row ? row.csv_fields : []);
         const data = Object.fromEntries(columns[table].filter(k => !fromCsv.has(k) && values[k] != null &&
           (!current || current.source === "demo" || current[k] == null)).map(k => [k, values[k]]));
         if (Object.keys(data).length) {
-          if (table === "workouts") Object.assign(data, {start_time: values.start_time, type: values.type});
-          upsert(table, day.date, data, row.source);
+          if (table === "workouts") Object.assign(data, {start_time: values.start_time, type: current?.type ?? values.type});
+          upsert(table, day.date, data, row.source, true);
+          // Preserve original metadata when bootstrapping a new database.
+          if (!current && typeof values.updated_at === "string") {
+            if (table !== "workouts")
+              db.prepare(`UPDATE ${table} SET updated_at=? WHERE date=?`).run(values.updated_at, day.date);
+            else {
+              const id = Number(values.id);
+              db.prepare("UPDATE workouts SET updated_at=? WHERE date=? AND start_time=? AND type=?")
+                .run(values.updated_at,day.date,String(values.start_time),String(values.type));
+              if (Number.isSafeInteger(id))
+                db.prepare("UPDATE OR IGNORE workouts SET id=? WHERE date=? AND start_time=? AND type=?")
+                  .run(id,day.date,String(values.start_time),String(values.type));
+            }
+          }
         }
       }
     }

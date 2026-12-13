@@ -12,6 +12,7 @@ function git(...args: string[]) {
 
 export function publishSnapshotToGitHub(): { pushed: boolean; message: string } {
   const { count } = exportSnapshot();
+  if (existsSync("data/backfill-pending")) return {pushed:false, message:"本地历史回填待确认，已暂停自动推送"};
   if (!existsSync(".git")) {
     return {
       pushed: false,

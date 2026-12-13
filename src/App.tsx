@@ -3,6 +3,7 @@ import SlidingSelector from "./components/SlidingSelector";
 import DashboardSelect from "./components/DashboardSelect";
 import { useEffect, useState, useRef } from "react";
 import {
+  Bike,
   Sun,
   Monitor,
   LayoutDashboard,
@@ -31,7 +32,9 @@ import {
   num,
   type Point,
 } from "./utils/analytics";
-import { api, isStaticMode, loadStaticSnapshot } from "./utils/api";
+import Cycling from "./components/Cycling";
+import { byStart, type Ride } from "./utils/cycling";
+import { api, isStaticMode, loadStaticSnapshot, loadRides } from "./utils/api";
 import MultiMetricExplorer from "./components/MultiMetricExplorer";
 import PeriodComparisonPanel from "./components/PeriodComparisonPanel";
 import DomainCharts, { domains, type Domain } from "./components/DomainCharts";
@@ -49,12 +52,16 @@ const sections = [
   ["heart", "心率区间", HeartPulse],
   ["sport", "运动消耗与明细", Footprints],
   ["diet", "饮食与营养平衡", Utensils],
+  ["cycling", "骑行专项", Bike],
 ] as const;
 function stored(): string[] {
   try {
     const value = JSON.parse(localStorage.getItem("health.modules") ?? "null");
-    if (Array.isArray(value))
-      return value.filter((x) => sections.some(([id]) => id === x));
+    if (Array.isArray(value)) {
+      const enabled = value.filter((x) => sections.some(([id]) => id === x));
+      if (!localStorage.getItem("health.modules.cycling") && !enabled.includes("cycling")) enabled.push("cycling");
+      return enabled;
+    }
   } catch {}
   return sections.map((s) => s[0]);
 }
@@ -156,7 +163,8 @@ export default function App() {
     try { localStorage.setItem("health.theme", theme); } catch {}
     return () => media.removeEventListener("change", update);
   }, [theme]);
-  const [rows, R] = useState<Daily[]>([]),
+  const [rides, setRides] = useState<Ride[]>([]), [rideError,setRideError] = useState(false);
+  const [rawRows, R] = useState<Daily[]>([]),
     [demo, D] = useState(false),
     [ready, Ready] = useState(false),
     [windowN, W] = useState("month"),
@@ -171,7 +179,13 @@ export default function App() {
     [mobile, Mobile] = useState(false),
     [active, A] = useState("overview"),
     [snapshotTime, ST] = useState("");
+  const rows = rawRows.filter(d => d.history || [d.daily_activity,d.daily_diet,d.daily_heart_rate,d.daily_sleep,...d.workouts]
+    .some(r => r && r.source !== "demo"));
   async function refresh() {
+    void loadRides().then(data => {
+      setRideError(false);
+      setRides([...new Map(data.map(r => [r.id,r])).values()].sort(byStart));
+    }).catch(() => setRideError(true));
     try {
       if (isStaticMode) {
         const snap = await loadStaticSnapshot();
@@ -201,6 +215,7 @@ export default function App() {
   useEffect(() => {
     try {
       localStorage.setItem("health.modules", JSON.stringify(modules));
+      localStorage.setItem("health.modules.cycling","1");
     } catch {}
   }, [modules]);
   useEffect(() => {
@@ -486,8 +501,10 @@ export default function App() {
                 points={chart}
                 days={timeline}
                 rows={filtered}
+                rides={rides}
               />
             ))}
+          {modules.includes("cycling") && <Cycling rides={rides} error={rideError} />}
           </div></>}
           {!modules.length && <p>在「自定义看板」中选择要显示的模块。</p>}
         </div>

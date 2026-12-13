@@ -1,4 +1,5 @@
 import { normalizeWorkoutType, type Daily, type Fields } from "../types/health";
+import { grouped, sameSession, type Ride } from "./cycling";
 import type { History, HistoryKey } from "../types/history";
 
 const projects = [
@@ -8,7 +9,7 @@ const projects = [
   ["篮球", "basketball_count", "basketball_minutes"],
 ] as const;
 export type WorkoutMetric = "minutes" | "energy";
-export const workoutTypes: string[] = projects.map(([name]) => name);
+export const workoutTypes: string[] = [...projects.map(([name]) => name), "骑行"];
 
 function numeric(history: History, key: HistoryKey) {
   const value = history[key];
@@ -19,6 +20,7 @@ type WorkoutRow = Fields<"workouts"> & {
   date: string;
   type: string;
   summary: boolean;
+  rideId?: string;
   count?: number | null;
 };
 
@@ -32,7 +34,7 @@ function remainder(total: number | null, observed: (number | null | undefined)[]
   return remaining >= -0.000001 ? Math.max(0, remaining) : null;
 }
 
-export function mergeWorkoutDay(day: Daily) {
+function healthWorkouts(day: Daily) {
   const history = day.history ?? {};
   const names = new Set(String(history.workout_types ?? "").split(/[、,，;；]/).map(s => normalizeWorkoutType(s.trim())).filter(Boolean));
   for (const [name, count, minutes] of projects) {
@@ -81,6 +83,51 @@ export function mergeWorkoutDay(day: Daily) {
     }
   }
   return { rows, minutes, energy };
+}
+
+// Only the sport tables see the joined rows. Never append rides to Daily or flatten().
+export function mergeWorkoutDay(day: Daily, rides: Ride[] = []) {
+  const result = healthWorkouts(day);
+  if (!rides.length) return result;
+  const { rows, minutes, energy } = result;
+  const isRide = (name: string) => ["骑行", "户外骑行", "自行车"].includes(name);
+  // Unclassified totals cannot safely be attributed on a ride day.
+  result.rows = rows.filter(row => {
+    if (row.summary && (isRide(row.type) || row.type === "未分类")) return false;
+    if (!isRide(row.type)) return true;
+    return !rides.some(r => sameSession(row, r));
+  });
+  for (const totals of [minutes, energy])
+    for (const name of totals.keys())
+      if (isRide(name) || name === "未分类") totals.delete(name);
+  for (const row of result.rows) {
+    if (isRide(row.type)) {
+      row.type = "骑行";
+      if (rides.some(r => !row.start_time || (row.start_time === r.start.slice(0,5) &&
+          (row.duration_minutes == null || row.distance_km == null)))) row.kcal = null;
+    }
+  }
+  for (const r of rides) result.rows.push({
+    rideId: r.id, date: r.date, start_time: r.start.slice(0,5), type: "骑行", summary: false,
+    distance_km: r.km, duration_minutes: r.moving, kcal: r.kcal, avg_bpm: r.hr, max_bpm: r.maxHr,
+  });
+  for (const row of result.rows) {
+    if (row.type !== "骑行" && row.type !== "未分类") continue;
+    if (row.duration_minutes != null) minutes.set(row.type,(minutes.get(row.type) ?? 0)+row.duration_minutes);
+    if (row.kcal != null && row.type === "骑行") energy.set(row.type,(energy.get(row.type) ?? 0)+row.kcal);
+    if (row.type === "未分类") row.kcal = null;
+  }
+  return result;
+}
+
+export function workoutDays(rows: Daily[], timeline: {date:string}[], rides: Ride[]) {
+  const health = new Map(rows.map(d => [d.date, d]));
+  const start = timeline[0]?.date, end = timeline.at(-1)?.date;
+  const visible = end ? rides.filter(r => r.date >= start && r.date <= end) : [];
+  const byDate = grouped([...new Map(visible.map(r => [r.id,r])).values()]);
+  return new Map(timeline.map(({date}) => [date, mergeWorkoutDay(
+    health.get(date) ?? {date, workouts: []}, byDate.get(date)
+  )]));
 }
 
 export type WorkoutDay = ReturnType<typeof mergeWorkoutDay>;

@@ -1,3 +1,4 @@
+import { rideSnapshot } from "./rides";
 import express from "express";
 import cors from "cors";
 import cron from "node-cron";
@@ -40,6 +41,7 @@ app.use(
   express.json({ limit: "32kb" }),
 );
 app.get("/api/health", (_, res) => res.json({ ok: true, hasDemo: hasDemo() }));
+app.get("/api/rides", (_,res) => res.json(rideSnapshot(db)));
 app.get("/api/records", (req, res) => {
   const { start = "0001-01-01", end = "9999-12-31" } = req.query;
   if (!validDate(start) || !validDate(end) || start > end)
