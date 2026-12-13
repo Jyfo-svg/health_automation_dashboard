@@ -92,6 +92,14 @@ async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
           b.centerY - a.centerY,
       )[0];
   const isHome = (ns: UiNode[]) => Boolean(findHomeTab(ns)) && !topBack(ns);
+  const dismissPopup = (ns: UiNode[]) =>
+    ns.find((n) =>
+      labels(n).some((t) =>
+        /^(以后再说|暂不更新|稍后再说|跳过|关闭|取消|我知道了|暂不开启)$/.test(
+          t.trim(),
+        ),
+      ),
+    );
   const returnToHome = async (): Promise<UiNode[]> => {
     for (let step = 0; step < 6; step++) {
       let cur: UiNode[] = [];
@@ -103,8 +111,11 @@ async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
           break;
         }
       }
+      const popup = step > 0 ? dismissPopup(cur) : undefined;
       const backBtn = step > 0 ? topBack(cur) : undefined;
-      if (backBtn && step % 2 === 1) {
+      if (popup) {
+        await client.tap(popup);
+      } else if (backBtn && step % 2 === 1) {
         await client.tap(backBtn);
       } else {
         await client.back();
@@ -117,13 +128,18 @@ async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
         break;
       }
     }
+    // Cold-restart Huawei Health cleanly if still blocked by a modal/nested view
+    await client.shell("am", "force-stop", "com.huawei.health");
+    await sleep(600);
     await client.shell("monkey", "-p", "com.huawei.health", "1");
-    await sleep(1500);
+    await sleep(2800);
     for (let retry = 0; retry < 3; retry++) {
       const cur = await screen();
       if (isHome(cur)) return cur;
+      const popup = dismissPopup(cur);
       const backBtn = topBack(cur);
-      if (backBtn) await client.tap(backBtn);
+      if (popup) await client.tap(popup);
+      else if (backBtn) await client.tap(backBtn);
       else await client.back();
       await sleep(750);
     }
