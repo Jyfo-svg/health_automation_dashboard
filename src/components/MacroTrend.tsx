@@ -1,7 +1,7 @@
 import type { Point } from "../utils/analytics";
 import { EChartBox, grid, xAxis, yAxis } from "./EChartBox";
 
-const macros = [["carbs_g", "碳水化合物"], ["protein_g", "蛋白质"], ["fat_g", "脂肪"]] as const;
+const macros = [["carbs_g", "碳水"], ["protein_g", "蛋白质"], ["fat_g", "脂肪"]] as const;
 
 export default function MacroTrend({ days }: { days: Point[] }) {
   const zoom = days.length > 45;
@@ -19,10 +19,9 @@ export default function MacroTrend({ days }: { days: Point[] }) {
           if (!point) return "";
           const lines = macros.map(([key, name]) => {
             const grams = point.v[key];
-            return name + "　" + (grams == null ? "—" : grams.toFixed(1) + " g");
+            return name + "：" + (grams == null ? "—" : grams.toFixed(1) + " g");
           });
-          if ((point.v.missing_macro_foods ?? 0) > 0) lines.push("部分食物缺少营养素数据");
-          return [point.date, ...lines].join("<br/>");
+          return point.date + "\n" + lines.join(" / ");
         },
       },
       series: macros.map(([key, name]) => ({

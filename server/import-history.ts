@@ -47,7 +47,12 @@ function convert(key: HistoryKey, cell: string) {
 }
 
 export function importHistory(input: string) {
-  const [headers, ...rows] = parseCsv(input);
+  const [rawHeaders, ...rows] = parseCsv(input);
+  const headers = rawHeaders?.map((header) =>
+    header === "自由训练次数（次）" ? historyColumns.training_count
+      : header === "自由训练时长（分钟）" ? historyColumns.training_minutes
+        : header,
+  );
   const expected = ["日期", ...Object.values(historyColumns)];
   if (!headers || headers.length !== expected.length || expected.some(h => !headers.includes(h)))
     throw Error("表头缺失、重复或含未知列，请核对字段映射");

@@ -1,4 +1,8 @@
 import type { History } from "./history";
+export function normalizeWorkoutType(type: string) {
+  return type === "自由训练" ? "力量训练" : type;
+}
+
 export const columns = {
   daily_sleep: [
     "score",

@@ -1,3 +1,4 @@
+import { normalizeWorkoutType } from "../src/types/health";
 import { AdbClient, sleep, type UiNode } from "./collector/adbClient";
 import { parsePage, parseWorkoutDetail, uiDate } from "./collector/huaweiParser";
 import { records, saveHistory, settings, transaction, upsert } from "./db";
@@ -130,7 +131,7 @@ async function run(kind:Kind){
   }
   if(kind==="workout"){
     const seen=new Set<string>();
-    const saved=new Map(records(start,end).flatMap(d=>d.workouts.map(w=>[[d.date,w.start_time,w.type].join(" "),w] as const)));
+    const saved=new Map(records(start,end).flatMap(d=>d.workouts.map(w=>[[d.date,w.start_time,normalizeWorkoutType(w.type ?? "")].join(" "),w] as const)));
     const size=(await c.shell("wm","size")).match(/\d+x(\d+)\s*$/);
     if(!size) throw Error("无法读取运动列表屏幕高度");
     const height=Number(size[1]);
@@ -148,7 +149,7 @@ async function run(kind:Kind){
         const clock=time.text.match(/^(上午|下午)?(\d{1,2}):(\d{2})$/);
         if(!type || !clock) throw Error("运动列表项目或时间无法识别 "+date);
         const hour=clock[1] ? Number(clock[2])%12+(clock[1]==="下午"?12:0) : Number(clock[2]);
-        const key=[date,String(hour).padStart(2,"0")+":"+clock[3],type.text].join(" ");
+        const key=[date,String(hour).padStart(2,"0")+":"+clock[3],normalizeWorkoutType(type.text)].join(" ");
         if(seen.has(key)) continue;
         const existing=saved.get(key);
         if(existing){
@@ -164,7 +165,7 @@ async function run(kind:Kind){
         const tab=detail.find(n=>n.text==="详情");
         if(tab && !detail.some(n=>n.resourceId.endsWith("/track_detail_showtime"))) detail=await after(tab);
         const record=parseWorkoutDetail(detail);
-        if(!record || [record.date,record.data.start_time,record.data.type].join(" ")!==key) throw Error("运动详情日期不符 "+key);
+        if(!record || [record.date,record.data.start_time,normalizeWorkoutType(String(record.data.type))].join(" ")!==key) throw Error("运动详情日期不符 "+key);
         upsert("workouts",date,record.data,"adb"); seen.add(key);console.log(kind,key);
         await c.back(); await sleep(600); ns=await read();
         opened=true;

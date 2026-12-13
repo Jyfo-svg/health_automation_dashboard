@@ -5,6 +5,7 @@ import { existsSync, readFileSync, mkdirSync } from "node:fs";
 import {
   columns,
   defaults,
+  normalizeWorkoutType,
   validDate,
   type Daily,
   type Log,
@@ -106,6 +107,13 @@ export function upsert(
   }
   if (table === "workouts" && (!data.type || !data.start_time))
     throw Error("运动项目和开始时间必填");
+  if (table === "workouts" && typeof data.type === "string") {
+    data = { ...data, type: normalizeWorkoutType(data.type) };
+    if (data.type === "力量训练") {
+      db.prepare("UPDATE OR IGNORE workouts SET type = ? WHERE date = ? AND start_time = ? AND type = ?")
+        .run("力量训练", date, String(data.start_time), "自由训练");
+    }
+  }
   const conflict = table === "workouts" ? "date,start_time,type" : "date";
   // A first real observation replaces synthetic fields, including those it did not observe.
   const updates = allowed.map(

@@ -1,4 +1,4 @@
-import { day, type Daily } from "../types/health";
+import { day, normalizeWorkoutType, type Daily } from "../types/health";
 export const metrics = {
   score: ["睡眠得分", "分", 1],
   total_minutes: ["睡眠总时长", "分钟", 1],
@@ -69,8 +69,8 @@ export function flatten(d: Daily): Point {
     v.exercise ??= v.workout_minutes;
     const peaks = d.workouts.flatMap(w => w.max_bpm == null ? [] : [w.max_bpm]);
     if (peaks.length) v.workout_max_bpm ??= Math.max(...peaks);
-    for (const [prefix, type] of Object.entries({run:"户外跑步", training:"自由训练", badminton:"羽毛球", basketball:"篮球"})) {
-      const sessions = d.workouts.filter(w => w.type === type);
+    for (const [prefix, type] of Object.entries({run:"户外跑步", training:"力量训练", badminton:"羽毛球", basketball:"篮球"})) {
+      const sessions = d.workouts.filter(w => normalizeWorkoutType(w.type ?? "") === type);
       v[prefix + "_count"] ??= sessions.length;
       v[prefix + "_minutes"] ??= sum(sessions, "duration_minutes");
       if (prefix === "run") v.run_km ??= sum(sessions, "distance_km");

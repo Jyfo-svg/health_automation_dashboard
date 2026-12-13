@@ -1,9 +1,9 @@
-import type { Daily, Fields } from "../types/health";
+import { normalizeWorkoutType, type Daily, type Fields } from "../types/health";
 import type { History, HistoryKey } from "../types/history";
 
 const projects = [
   ["户外跑步", "run_count", "run_minutes"],
-  ["自由训练", "training_count", "training_minutes"],
+  ["力量训练", "training_count", "training_minutes"],
   ["羽毛球", "badminton_count", "badminton_minutes"],
   ["篮球", "basketball_count", "basketball_minutes"],
 ] as const;
@@ -34,11 +34,11 @@ function remainder(total: number | null, observed: (number | null | undefined)[]
 
 export function mergeWorkoutDay(day: Daily) {
   const history = day.history ?? {};
-  const names = new Set(String(history.workout_types ?? "").split(/[、,，;；]/).map(s => s.trim()).filter(Boolean));
+  const names = new Set(String(history.workout_types ?? "").split(/[、,，;；]/).map(s => normalizeWorkoutType(s.trim())).filter(Boolean));
   for (const [name, count, minutes] of projects) {
     if ((numeric(history, count) ?? 0) > 0 || (numeric(history, minutes) ?? 0) > 0) names.add(name);
   }
-  const details = day.workouts.map(w => ({ ...w, date: day.date, type: w.type || "未分类", summary: false }));
+  const details = day.workouts.map(w => ({ ...w, date: day.date, type: normalizeWorkoutType(w.type || "未分类"), summary: false }));
   if (!names.size && ((numeric(history, "workout_count") ?? 0) > 0 || (numeric(history, "workout_minutes") ?? 0) > 0)) {
     names.add("未分类");
   }

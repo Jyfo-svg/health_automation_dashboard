@@ -69,26 +69,26 @@ assert.equal(collected.deep_pct,25);
 const detail = { type: "自由训练", source: "adb" as const, start_time: "09:00", duration_minutes: 20, kcal: 50 };
 const history = { workout_types: "自由训练、瑜伽", training_count: 2, training_minutes: 55, workout_kcal: 120, workout_max_bpm: 150 };
 const partial = mergeWorkoutDay({date, history, workouts: [detail]});
-const summary = partial.rows.find(w => w.summary && w.type === detail.type)!;
+const summary = partial.rows.find(w => w.summary && w.type === "力量训练")!;
 assert.equal(summary.count, 1);
 assert.equal(summary.duration_minutes, 35);
 assert.equal(summary.kcal, null);
 assert.equal(summary.max_bpm, null);
 assert.ok(partial.rows.some(w => w.type === "瑜伽" && w.duration_minutes == null));
-assert.equal(partial.minutes.get(detail.type), 55);
-assert.equal(partial.energy.get(detail.type), 50);
+assert.equal(partial.minutes.get("力量训练"), 55);
+assert.equal(partial.energy.get("力量训练"), 50);
 assert.equal(partial.energy.has("瑜伽"), false);
 const singleType = mergeWorkoutDay({
   date, workouts: [detail],
   history: {workout_types: detail.type, training_count: 2, training_minutes: 55, workout_kcal: 120},
 });
 assert.equal(singleType.rows.find(w => w.summary)?.kcal, 70);
-assert.equal(singleType.energy.get(detail.type), 120);
+assert.equal(singleType.energy.get("力量训练"), 120);
 const complete = mergeWorkoutDay({date, history, workouts: [detail, {...detail, start_time: "17:00", duration_minutes: 35}]});
-assert.equal(complete.rows.filter(w => w.type === detail.type).length, 2);
-assert.equal(complete.minutes.get(detail.type), 55);
+assert.equal(complete.rows.filter(w => w.type === "力量训练").length, 2);
+assert.equal(complete.minutes.get("力量训练"), 55);
 const incomplete = mergeWorkoutDay({date, history, workouts: [{...detail, duration_minutes: null}]});
-assert.equal(incomplete.rows.find(w => w.summary && w.type === detail.type)?.duration_minutes, null);
+assert.equal(incomplete.rows.find(w => w.summary && w.type === "力量训练")?.duration_minutes, null);
 const zeros = mergeWorkoutDay({date, history: {workout_types: "瑜伽", workout_count: 1, workout_minutes: 0, workout_kcal: 0}, workouts: []});
 assert.equal(zeros.rows[0].kcal, 0);
 assert.equal(zeros.energy.get("瑜伽"), 0);

@@ -14,6 +14,10 @@ import {
   type Point,
 } from "../utils/analytics";
 import { EChartBox, grid, xAxis, yAxis, colors } from "./EChartBox";
+const sleepRatio = (key: string) => /^(deep|light|rem)_pct$/.test(key);
+const formatValue = (key: string, value: unknown) =>
+  sleepRatio(key) && typeof value === "number" ? value.toFixed(1) : String(value ?? "—");
+
 export default function MultiMetricExplorer({ points, availability }: { points: Point[]; availability: Point[] }) {
   const [selectedA, A] = useState("steps"),
     [selectedB, B] = useState("active_kcal"),
@@ -62,7 +66,14 @@ export default function MultiMetricExplorer({ points, availability }: { points: 
           scatter
             ? {
                 grid,
-                tooltip: { trigger: "item" },
+                tooltip: {
+                  trigger: "item",
+                  formatter(params) {
+                    const value = (Array.isArray(params) ? params[0] : params)?.value;
+                    if (!Array.isArray(value)) return "";
+                    return [left && left[0] + " " + formatValue(a, value[0]), right && right[0] + " " + formatValue(b, value[1])].filter(Boolean).join("\n");
+                  },
+                },
                 xAxis: { ...yAxis, show: Boolean(left), name: left?.[1] },
                 yAxis: { ...yAxis, show: Boolean(right), name: right?.[1] },
                 series: left && right ? [{ type: "scatter", data: c.pairs, symbolSize: 9 }] : [],
@@ -81,6 +92,7 @@ export default function MultiMetricExplorer({ points, availability }: { points: 
                     barMaxWidth: 15,
                     itemStyle: { borderRadius: [3, 3, 0, 0], color: colors[0] },
                     showSymbol: false,
+                    tooltip: { valueFormatter: (value: unknown) => formatValue(a, value) },
                     data: points.map((p) => p.v[a] ?? null),
                   },
                   right && {
@@ -89,6 +101,7 @@ export default function MultiMetricExplorer({ points, availability }: { points: 
                     smooth: 0.25,
                     yAxisIndex: 1,
                     showSymbol: false,
+                    tooltip: { valueFormatter: (value: unknown) => formatValue(b, value) },
                     itemStyle: { color: colors[1] },
                     lineStyle: { width: 2.5 },
                     data: points.map((p) => p.v[b] ?? null),
