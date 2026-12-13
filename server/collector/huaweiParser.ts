@@ -250,13 +250,23 @@ export function uiDate(text: string, today: string): string | undefined {
     result = String(base.getFullYear() - 1) + result.slice(4);
   return validDate(result) ? result : undefined;
 }
+// All detected sport headings delimit a block, even when we skip that sport.
+export function collectedSport(label:string) {
+  switch (label.trim()) {
+    case "户外跑步": case "跑步": return "户外跑步";
+    case "自由训练": return "力量训练";
+    default: return undefined;
+  }
+}
 export function parseWorkouts(nodes: UiNode[], today: string) {
   const types =
     /^(户外跑步|室内跑步|跑步|健走|步行|户外步行|骑行|户外骑行|游泳|自由训练|力量训练|跳绳|登山|瑜伽|羽毛球|篮球)$/;
   const sorted = [...nodes].sort((a, b) => a.centerY - b.centerY),
-    heads = sorted.filter((n) => labels(n).some((t) => types.test(t)));
+    heads = sorted.filter((n) => n.resourceId.endsWith("_chief_sport_type_text") || labels(n).some((t) => types.test(t.trim())));
   const result: { date: string; data: Record<string, string | number> }[] = [];
   for (const [i, h] of heads.entries()) {
+    const project = labels(h).map(collectedSport).find(Boolean);
+    if (!project) continue;
     const block = sorted.filter(
         (n) =>
           n.centerY >= h.centerY - 5 &&
@@ -272,7 +282,7 @@ export function parseWorkouts(nodes: UiNode[], today: string) {
     const stamp = words.find((w) => uiDate(w, today) && /\d\d:\d\d/.test(w));
     const date = stamp ? uiDate(stamp, today) : heading;
     const data = parsePage("workout", block);
-    data.type = labels(h).find((t) => types.test(t))!;
+    data.type = project;
     const start =
       data.start_time ??
       words.find((w) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(w)) ??
@@ -304,7 +314,8 @@ export function parseWorkoutDetail(nodes: UiNode[]) {
   const match = stamp?.match(
     /^(\d{4})年(\d{1,2})月(\d{1,2})日\s*(上午|下午)?\s*(\d{1,2}):(\d{2})/,
   );
-  if (!title || !match) return;
+  const project = collectedSport(title ?? "");
+  if (!project || !match) return;
   const [, year, month, datePart, period, hourText, minute] = match;
   let hour = Number(hourText);
   if (period === "下午" && hour < 12) hour += 12;
@@ -324,7 +335,7 @@ export function parseWorkoutDetail(nodes: UiNode[]) {
     const distance = numeric("公里|km")(kcalText ?? "");
     if (distance !== undefined) data.distance_km = distance;
   }
-  data.type = title;
+  data.type = project;
   data.start_time = String(hour).padStart(2, "0") + ":" + minute;
   return { date, data };
 }

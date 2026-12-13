@@ -1,6 +1,6 @@
 import { normalizeWorkoutType } from "../src/types/health";
 import { AdbClient, sleep, type UiNode } from "./collector/adbClient";
-import { parsePage, parseWorkoutDetail, uiDate } from "./collector/huaweiParser";
+import { collectedSport, parsePage, parseWorkoutDetail, uiDate } from "./collector/huaweiParser";
 import { records, saveHistory, settings, transaction, upsert } from "./db";
 import { exportSnapshot } from "./exportSnapshot";
 import { publishSnapshotToGitHub } from "./publish-pages";
@@ -130,7 +130,7 @@ async function run(kind:Kind){
     return;
   }
   if(kind==="workout"){
-    const seen=new Set<string>();
+    const seen=new Set<string>(), skipped=new Set<string>();
     const saved=new Map(records(start,end).flatMap(d=>d.workouts.map(w=>[[d.date,w.start_time,normalizeWorkoutType(w.type ?? "")].join(" "),w] as const)));
     const size=(await c.shell("wm","size")).match(/\d+x(\d+)\s*$/);
     if(!size) throw Error("无法读取运动列表屏幕高度");
@@ -143,21 +143,23 @@ async function run(kind:Kind){
       for(const n of dates){
         const date=uiDate(n.text,day());
         if(!date||date<start||date>end) continue;
+        const type=ns.find(t=>t.resourceId.endsWith("_chief_sport_type_text")&&Math.abs(t.centerY-n.centerY)<10);
+        const project=type && collectedSport(type.text);
+        if(!type || !project) continue;
         const time=ns.find(t=>t.resourceId.endsWith("_left_date_text")&&Math.abs(t.centerY-n.centerY)<10);
         if(!time) throw Error("缺少运动开始时间");
-        const type=ns.find(t=>t.resourceId.endsWith("_chief_sport_type_text")&&Math.abs(t.centerY-n.centerY)<10);
         const clock=time.text.match(/^(上午|下午)?(\d{1,2}):(\d{2})$/);
-        if(!type || !clock) throw Error("运动列表项目或时间无法识别 "+date);
+        if(!clock) throw Error("运动列表项目或时间无法识别 "+date);
         const hour=clock[1] ? Number(clock[2])%12+(clock[1]==="下午"?12:0) : Number(clock[2]);
-        const key=[date,String(hour).padStart(2,"0")+":"+clock[3],normalizeWorkoutType(type.text)].join(" ");
-        if(seen.has(key)) continue;
+        const key=[date,String(hour).padStart(2,"0")+":"+clock[3],project].join(" ");
+        if(seen.has(key)||skipped.has(key)) continue;
         const existing=saved.get(key);
         if(existing){
           const sameRow=(item:UiNode)=>item.centerY>=n.centerY && item.centerY<n.centerY+80;
           const unit=ns.find(item=>sameRow(item)&&item.resourceId.endsWith("_chief_sport_data_unit"));
           const value=ns.find(item=>sameRow(item)&&item.resourceId.endsWith("_chief_sport_data_text"));
           if(existing.distance_km==null && unit?.text==="公里" && value && /^\d+(?:\.\d+)?$/.test(value.text))
-            upsert("workouts",date,{start_time:existing.start_time,type:type.text,distance_km:Number(value.text)},"adb");
+            upsert("workouts",date,{start_time:existing.start_time,type:project,distance_km:Number(value.text)},"adb");
           seen.add(key);
           continue;
         }
@@ -165,6 +167,12 @@ async function run(kind:Kind){
         const tab=detail.find(n=>n.text==="详情");
         if(tab && !detail.some(n=>n.resourceId.endsWith("/track_detail_showtime"))) detail=await after(tab);
         const record=parseWorkoutDetail(detail);
+        if(!record && detail.some(n=>n.resourceId.endsWith(":id/action_bar_title") && !collectedSport(n.text))){
+          skipped.add(key);
+          await c.back(); await sleep(600); ns=await read();
+          opened=true;
+          break;
+        }
         if(!record || [record.date,record.data.start_time,normalizeWorkoutType(String(record.data.type))].join(" ")!==key) throw Error("运动详情日期不符 "+key);
         upsert("workouts",date,record.data,"adb"); seen.add(key);console.log(kind,key);
         await c.back(); await sleep(600); ns=await read();

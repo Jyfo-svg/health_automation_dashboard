@@ -5,11 +5,49 @@ import type { History, HistoryKey } from "../types/history";
 const projects = [
   ["户外跑步", "run_count", "run_minutes"],
   ["力量训练", "training_count", "training_minutes"],
-  ["羽毛球", "badminton_count", "badminton_minutes"],
-  ["篮球", "basketball_count", "basketball_minutes"],
 ] as const;
 export type WorkoutMetric = "minutes" | "energy";
-export const workoutTypes: string[] = [...projects.map(([name]) => name), "骑行"];
+export const rideType = "户外骑行";
+export const workoutTypes: string[] = [...projects.map(([name]) => name), rideType];
+export const retiredMetric = (key:string) => /^(badminton|basketball)_/.test(key);
+function projectName(name:string) {
+  if (name === "跑步") return "户外跑步";
+  if (name === "骑行" || name === "自行车") return rideType;
+  return normalizeWorkoutType(name);
+}
+
+// Preserve the source records. Never assign a mixed day's calories to the
+// remaining sport when the archive has no session-level attribution.
+export function forDashboard(day:Daily):Daily {
+  const workouts = day.workouts.map(w=>({...w,type:projectName(w.type??"")}))
+    .filter(w=>workoutTypes.includes(w.type));
+  if (!day.history) return {...day, workouts};
+  const history:History = {...day.history};
+  const names = String(history.workout_types??"").split(/[、,，;；]/).map(s=>projectName(s.trim())).filter(Boolean);
+  const retained = names.filter(n=>workoutTypes.includes(n));
+  let mixed = names.length !== retained.length || workouts.length !== day.workouts.length;
+  for (const key of Object.keys(history) as HistoryKey[]) {
+    if (!retiredMetric(key)) continue;
+    if (Number(history[key])>0) mixed = true;
+    delete history[key];
+  }
+  if (retained.length) history.workout_types=retained.join("、");
+  else delete history.workout_types;
+  if (mixed) {
+    delete history.workout_kcal;
+    delete history.workout_max_bpm;
+    delete history.workout_count;
+    delete history.workout_minutes;
+    const remaining = projects.filter(([name,c,m])=>retained.includes(name)||Number(history[c])>0||Number(history[m])>0);
+    if (!retained.includes(rideType) && remaining.length) {
+      if (remaining.every(([,c])=>history[c]!=null))
+        history.workout_count=remaining.reduce((n,[,c])=>n+Number(history[c]),0);
+      if (remaining.every(([,,m])=>history[m]!=null))
+        history.workout_minutes=remaining.reduce((n,[,,m])=>n+Number(history[m]),0);
+    }
+  }
+  return {...day, workouts, history};
+}
 
 function numeric(history: History, key: HistoryKey) {
   const value = history[key];
@@ -40,10 +78,7 @@ function healthWorkouts(day: Daily) {
   for (const [name, count, minutes] of projects) {
     if ((numeric(history, count) ?? 0) > 0 || (numeric(history, minutes) ?? 0) > 0) names.add(name);
   }
-  const details = day.workouts.map(w => ({ ...w, date: day.date, type: normalizeWorkoutType(w.type || "未分类"), summary: false }));
-  if (!names.size && ((numeric(history, "workout_count") ?? 0) > 0 || (numeric(history, "workout_minutes") ?? 0) > 0)) {
-    names.add("未分类");
-  }
+  const details = day.workouts.map(w => ({ ...w, date: day.date, type:w.type!, summary: false }));
   const rows: WorkoutRow[] = [...details];
   const minutes = new Map<string, number>();
   for (const type of new Set([...names, ...details.map(w => w.type)])) {
@@ -57,7 +92,7 @@ function healthWorkouts(day: Daily) {
     const total = (project && numeric(history, project[2])) ?? (onlyType ? numeric(history, "workout_minutes") : null);
     // A daily total already includes matching sessions. Keep a separate row only
     // for sessions known to remain, and subtract only fully observed quantities.
-    const matched = type === "未分类" && names.has(type) ? details : observed;
+    const matched = observed;
     const remaining = count == null ? null : count - matched.length;
     if (names.has(type) && (!matched.length || (remaining ?? 0) > 0)) {
       rows.push({
@@ -68,10 +103,7 @@ function healthWorkouts(day: Daily) {
         max_bpm: onlyType && !matched.length ? numeric(history, "workout_max_bpm") : null,
       });
     }
-    if (type === "未分类" && matched.length && names.has(type)) {
-      const unassigned = rows.find(w => w.type === type && w.summary)?.duration_minutes;
-      if (known.length || unassigned != null) minutes.set(type, detailMinutes + (unassigned ?? 0));
-    } else if (known.length || total != null) {
+    if (known.length || total != null) {
       const fullyCovered = count != null && observed.length >= count && known.length === observed.length;
       minutes.set(type, fullyCovered ? detailMinutes : Math.max(detailMinutes, total ?? 0));
     }
@@ -85,37 +117,28 @@ function healthWorkouts(day: Daily) {
   return { rows, minutes, energy };
 }
 
-// Only the sport tables see the joined rows. Never append rides to Daily or flatten().
+// Join after health analysis, so Strava never contributes to daily energy or diet.
 export function mergeWorkoutDay(day: Daily, rides: Ride[] = []) {
-  const result = healthWorkouts(day);
+  const result = healthWorkouts(forDashboard(day));
   if (!rides.length) return result;
   const { rows, minutes, energy } = result;
-  const isRide = (name: string) => ["骑行", "户外骑行", "自行车"].includes(name);
-  // Unclassified totals cannot safely be attributed on a ride day.
-  result.rows = rows.filter(row => {
-    if (row.summary && (isRide(row.type) || row.type === "未分类")) return false;
-    if (!isRide(row.type)) return true;
-    return !rides.some(r => sameSession(row, r));
-  });
-  for (const totals of [minutes, energy])
-    for (const name of totals.keys())
-      if (isRide(name) || name === "未分类") totals.delete(name);
+  result.rows = rows.filter(row => row.type !== rideType ||
+    (!row.summary && !rides.some(r => sameSession(row, r))));
+  minutes.delete(rideType);
+  energy.delete(rideType);
   for (const row of result.rows) {
-    if (isRide(row.type)) {
-      row.type = "骑行";
-      if (rides.some(r => !row.start_time || (row.start_time === r.start.slice(0,5) &&
-          (row.duration_minutes == null || row.distance_km == null)))) row.kcal = null;
-    }
+    if (row.type !== rideType) continue;
+    if (rides.some(r => !row.start_time || (row.start_time === r.start.slice(0,5) &&
+        (row.duration_minutes == null || row.distance_km == null)))) row.kcal = null;
   }
   for (const r of rides) result.rows.push({
-    rideId: r.id, date: r.date, start_time: r.start.slice(0,5), type: "骑行", summary: false,
+    rideId: r.id, date: r.date, start_time: r.start.slice(0,5), type: rideType, summary: false,
     distance_km: r.km, duration_minutes: r.moving, kcal: r.kcal, avg_bpm: r.hr, max_bpm: r.maxHr,
   });
   for (const row of result.rows) {
-    if (row.type !== "骑行" && row.type !== "未分类") continue;
+    if (row.type !== rideType) continue;
     if (row.duration_minutes != null) minutes.set(row.type,(minutes.get(row.type) ?? 0)+row.duration_minutes);
-    if (row.kcal != null && row.type === "骑行") energy.set(row.type,(energy.get(row.type) ?? 0)+row.kcal);
-    if (row.type === "未分类") row.kcal = null;
+    if (row.kcal != null) energy.set(row.type,(energy.get(row.type) ?? 0)+row.kcal);
   }
   return result;
 }

@@ -1,4 +1,5 @@
 import { day, normalizeWorkoutType, type Daily } from "../types/health";
+import { forDashboard, rideType, type WorkoutDay } from "./workouts";
 export const metrics = {
   score: ["睡眠得分", "分", 1],
   total_minutes: ["睡眠总时长", "分钟", 1],
@@ -31,7 +32,23 @@ export const oneDecimal = new Intl.NumberFormat("zh-CN", {
   maximumFractionDigits: 1,
   useGrouping: false,
 }).format;
-export function flatten(d: Daily): Point {
+export function balanceScore(averageBalance: number) {
+  return averageBalance > 0 ? 100 : 0;
+}
+export function withRideMetrics(points: Point[], workouts: Map<string,WorkoutDay>) {
+  return points.map(p=>{
+    const rides = workouts.get(p.date)?.rows.filter(w=>w.type===rideType);
+    if (!rides?.length) return p;
+    const sum = (key:"distance_km"|"duration_minutes") => {
+      const valid=rides.flatMap(w=>w[key]==null?[]:[w[key]]);
+      return valid.length?valid.reduce((a,b)=>a+b,0):null;
+    };
+    return {date:p.date,v:{...p.v,ride_minutes:sum("duration_minutes"),
+      ride_count:rides.some(w=>w.summary&&w.count==null)?null:rides.reduce((n,w)=>n+(w.summary?w.count!:1),0),ride_km:sum("distance_km")}};
+  });
+}
+export function flatten(raw: Daily): Point {
+  const d=forDashboard(raw);
   const v: Point["v"] = {};
   for (const [key, value] of Object.entries(d.history ?? {}))
     if (typeof value === "number") v[key] = value;
@@ -69,7 +86,7 @@ export function flatten(d: Daily): Point {
     v.exercise ??= v.workout_minutes;
     const peaks = d.workouts.flatMap(w => w.max_bpm == null ? [] : [w.max_bpm]);
     if (peaks.length) v.workout_max_bpm ??= Math.max(...peaks);
-    for (const [prefix, type] of Object.entries({run:"户外跑步", training:"力量训练", badminton:"羽毛球", basketball:"篮球"})) {
+    for (const [prefix, type] of Object.entries({run:"户外跑步", training:"力量训练"})) {
       const sessions = d.workouts.filter(w => normalizeWorkoutType(w.type ?? "") === type);
       v[prefix + "_count"] ??= sessions.length;
       v[prefix + "_minutes"] ??= sum(sessions, "duration_minutes");

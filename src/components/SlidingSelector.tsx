@@ -1,10 +1,12 @@
 import { useRef, useState, type ReactNode, type PointerEvent } from "react";
+import { touchFeedback } from "../utils/haptics";
 
 type Choice = { value: string; label: ReactNode };
 
 export default function SlidingSelector({ label, options, value, onChange }: {
   label: string; options: Choice[]; value: string; onChange: (value: string) => void;
 }) {
+  const feedback = useRef(touchFeedback()).current;
   const [position, setPosition] = useState<number | null>(null);
   const gesture = useRef<{ id: number; x: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
@@ -18,6 +20,7 @@ export default function SlidingSelector({ label, options, value, onChange }: {
     onPointerDown={event => {
       if (!event.isPrimary || event.button !== 0) return;
       suppressClick.current = false;
+      if (event.pointerType === "touch") feedback.at(Math.round(locate(event)));
       gesture.current = {id: event.pointerId, x: event.clientX, moved: false};
     }}
     onPointerMove={event => {
@@ -25,11 +28,14 @@ export default function SlidingSelector({ label, options, value, onChange }: {
       if (!drag || drag.id !== event.pointerId || (!drag.moved && Math.abs(event.clientX - drag.x) < 3)) return;
       drag.moved = true;
       event.currentTarget.setPointerCapture(event.pointerId);
-      setPosition(locate(event));
+      const next=locate(event);
+      if (event.pointerType === "touch") feedback.at(Math.round(next));
+      setPosition(next);
     }}
-    onPointerLeave={() => { if (!gesture.current?.moved) gesture.current = null; }}
+    onPointerLeave={() => { if (!gesture.current?.moved) { feedback.end(true); gesture.current = null; } }}
     onPointerUp={event => {
       if (gesture.current?.id !== event.pointerId) return;
+      feedback.end();
       if (gesture.current.moved) {
         suppressClick.current = true;
         onChange(options[Math.round(locate(event))].value);
@@ -37,7 +43,7 @@ export default function SlidingSelector({ label, options, value, onChange }: {
       gesture.current = null;
       setPosition(null);
     }}
-    onPointerCancel={() => {gesture.current = null; setPosition(null);}}>
+    onPointerCancel={() => {feedback.end(true); gesture.current = null; setPosition(null);}}>
     <span aria-hidden="true" className="slide-fill" style={{width: `${100/options.length}%`,
       transform: `translateX(${100*(position ?? index)}%)`, transitionDuration: position === null ? undefined : "0s"}} />
     {options.map((option, i) => <button key={option.value} type="button" aria-pressed={option.value === value}

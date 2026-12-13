@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { touchFeedback } from "../utils/haptics";
 import { useDarkTheme, useReducedMotion } from "../appearance";
 import * as echarts from "echarts/core";
 import {
@@ -72,39 +73,30 @@ export function EChartBox({
       const index = c.convertFromPixel({xAxisIndex:0},e.offsetX);
       if (Number.isInteger(index)) select.current(index);
     });
-    let previous: string | null = null;
+    const feedback = touchFeedback();
     let touchPointer: number | null = null;
-    const feedback = (event: unknown) => {
-      const axes = (event as {axesInfo?: {axisDim: string; value: unknown}[]}).axesInfo;
-      const current = axes?.find(axis => axis.axisDim === "x")?.value;
-      if (current == null) return;
-      const key = String(current);
-      if (previous !== key && (previous !== null || touchPointer !== null)) {
-        try { navigator.vibrate?.(40); } catch {}
-      }
-      previous = key;
-    };
-    c.on("updateAxisPointer", feedback);
-    c.getZr().on("globalout", () => { previous = null; });
 
-    // Process touch pointers directly, including browsers that suppress simulated mouse moves.
+    // Use the same category coordinates as the tooltip. ECharts may omit
+    // updateAxisPointer events on touch, hidden tooltips and data gaps.
     const updateTouch = (event: PointerEvent) => {
-      if (event.pointerId !== touchPointer) return;
+      if (event.pointerId !== touchPointer || !touchEnabled.current) return;
       const rect = el.getBoundingClientRect();
-      c.dispatchAction({
-        type: "updateAxisPointer",
-        x: (event.clientX - rect.left) * el.clientWidth / rect.width,
-        y: (event.clientY - rect.top) * el.clientHeight / rect.height,
-      });
+      const x = (event.clientX - rect.left) * el.clientWidth / rect.width;
+      const y = (event.clientY - rect.top) * el.clientHeight / rect.height;
+      if (c.containPixel({gridIndex:0},[x,y]))
+        feedback.at(c.convertFromPixel({xAxisIndex:0},x));
+      c.dispatchAction({type:"updateAxisPointer", x, y});
     };
     const startTouch = (event: PointerEvent) => {
       if (!touchEnabled.current || event.pointerType !== "touch" || !event.isPrimary) return;
       touchPointer = event.pointerId;
-      previous = null;
+      feedback.end(true);
       updateTouch(event);
     };
     const endTouch = (event: PointerEvent) => {
-      if (event.pointerId === touchPointer) touchPointer = null;
+      if (event.pointerId !== touchPointer) return;
+      feedback.end(event.type === "pointercancel");
+      touchPointer = null;
     };
     el.addEventListener("pointerdown", startTouch, true);
     el.addEventListener("pointermove", updateTouch, true);

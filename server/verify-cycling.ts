@@ -3,8 +3,10 @@ import { readFileSync, existsSync } from "node:fs";
 import { parseStrava, stravaColumns, publicRide } from "./strava";
 import { mapping } from "./huawei";
 import { grouped, totals, type Ride } from "../src/utils/cycling";
-import { mergeWorkoutDay, workoutDays } from "../src/utils/workouts";
-import { calendarPoints, flatten } from "../src/utils/analytics";
+import { mergeWorkoutDay, workoutDays, workoutTypes } from "../src/utils/workouts";
+import { availableMetrics, category } from "../src/utils/metricCatalog";
+import { periodStart } from "../src/utils/dateRange";
+import { balanceScore, withRideMetrics, calendarPoints, flatten } from "../src/utils/analytics";
 import type { Daily } from "../src/types/health";
 
 const header = Array(35).fill("");
@@ -61,25 +63,57 @@ const r = mergeWorkoutDay(daily, [
   { ...b, kcal: null },
 ]);
 assert.equal(r.rows.length, 4);
-assert.equal(r.energy.get("骑行"), 530);
-assert.equal(r.minutes.get("骑行"), 165);
+assert.equal(r.energy.get("户外骑行"), 530);
+assert.equal(r.minutes.get("户外骑行"), 165);
 assert.equal(r.energy.get("力量训练"), 110);
 assert.deepEqual(flatten(daily), initial);
 const uncertain = mergeWorkoutDay(
   { date, workouts: [], history: { workout_types: "骑行", workout_count: 1, workout_kcal: 700 } },
   [a],
 );
-assert.equal(uncertain.energy.get("骑行"), 0);
+assert.equal(uncertain.energy.get("户外骑行"), 0);
 const gap = calendarPoints([], "2024-12-31", "2025-01-02");
 const display = workoutDays([], gap, [a, a, b, { ...a, id: "3", date: "2024-12-30" }]);
 assert.equal(display.get(date)?.rows.length, 2);
-assert.equal(display.get(date)?.minutes.get("骑行"), 120);
+assert.equal(display.get(date)?.minutes.get("户外骑行"), 120);
 assert(!display.has("2024-12-30"));
 assert.deepEqual(gap[1].v, {});
 assert.equal(totals([a, { ...b, moving: 30 }, { ...b, km: null }, { ...b, moving: 0 }]).speed, 16);
 assert.equal(totals([{ ...a, kcal: null }]).kcal, null);
 assert.equal(grouped([a, b], "week").size, 1);
 assert.equal(grouped([a, b], "month").size, 1);
+assert.deepEqual([-1, 0, 0.01, 100].map(balanceScore), [0, 0, 100, 100]);
+assert.deepEqual(workoutTypes, ["户外跑步", "力量训练", "户外骑行"]);
+const keys = availableMetrics([{ date, v: { basketball_count: 3, badminton_minutes: 42 } }]);
+assert.ok(keys.every((k) => !k.startsWith("basketball") && !k.startsWith("badminton")));
+for (const k of ["ride_minutes", "ride_count", "ride_km"]) {
+  assert.ok(keys.includes(k));
+  assert.equal(category(k), "活动");
+}
+assert.deepEqual(withRideMetrics(gap, display)[1].v, { ride_count: 2, ride_km: 24, ride_minutes: 120 });
+assert.deepEqual(gap[1].v, {});
+assert.equal(periodStart("2024-11-09", "2026-12-07", "week"), "2026-12-07");
+assert.equal(periodStart("2024-11-09", "2026-12-07", "quarter"), "2026-10-01");
+const mixed: Daily = {
+  date,
+  workouts: [],
+  history: {
+    workout_types: "篮球、户外跑步",
+    workout_count: 2,
+    workout_minutes: 80,
+    workout_kcal: 500,
+    run_count: 1,
+    run_minutes: 30,
+    basketball_count: 1,
+    basketball_minutes: 50,
+    active_kcal: 740,
+  },
+};
+const clean = flatten(mixed).v;
+assert.deepEqual([clean.exercise, clean.workout_count, clean.active_kcal], [30, 1, 740]);
+assert.equal(clean.basketball_count, undefined);
+assert.equal(clean.workout_kcal, undefined);
+assert.equal(mergeWorkoutDay(mixed).energy.size, 0);
 const file = "public/data/cycling-snapshot.json";
 if (existsSync(file)) {
   const rides: Ride[] = JSON.parse(readFileSync(file, "utf8")).rides;
@@ -92,6 +126,10 @@ if (existsSync(file)) {
   const before = health.map(flatten);
   const axis = calendarPoints(before, health[0].date, health.at(-1)!.date);
   const workouts = workoutDays(health, axis, rides);
+  for (const day of workouts.values()) {
+    assert.ok(day.rows.every((w) => workoutTypes.includes(w.type)));
+    assert.ok([...day.minutes.keys(), ...day.energy.keys()].every((k) => workoutTypes.includes(k)));
+  }
   const received = [...workouts.values()].flatMap((d) => d.rows.filter((w) => w.rideId));
   assert.deepEqual(
     received.map((w) => w.rideId).sort(),
@@ -105,9 +143,9 @@ if (existsSync(file)) {
     const day = workouts.get(date);
     if (!day) continue;
     const summary = totals(group);
-    if (!day.rows.some((w) => w.type === "骑行" && !w.rideId)) {
-      assert.equal(day.energy.get("骑行") ?? null, summary.kcal);
-      assert.equal(day.minutes.get("骑行") ?? null, summary.moving);
+    if (!day.rows.some((w) => w.type === "户外骑行" && !w.rideId)) {
+      assert.equal(day.energy.get("户外骑行") ?? null, summary.kcal);
+      assert.equal(day.minutes.get("户外骑行") ?? null, summary.moving);
     }
   }
   if (process.argv[2]) {

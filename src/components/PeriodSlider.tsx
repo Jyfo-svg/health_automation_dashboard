@@ -1,4 +1,5 @@
 import { useRef, useState, type PointerEvent } from "react";
+import { touchFeedback } from "../utils/haptics";
 
 const dayMs = 86400000;
 const toDay = (date: string) => Date.parse(date) / dayMs;
@@ -7,6 +8,7 @@ export default function PeriodSlider({label, first, last, start, end, onChange}:
   label: string; first: string; last: string; start: string; end: string;
   onChange: (start: string, end: string) => void;
 }) {
+  const feedback = useRef(touchFeedback()).current;
   const min = toDay(first), max = toDay(last);
   const [draft, setDraft] = useState<[number, number] | null>(null);
   const dates = draft ?? [toDay(start), toDay(end)];
@@ -26,12 +28,20 @@ export default function PeriodSlider({label, first, last, start, end, onChange}:
       const n = at(e);
       handle.current = n <= dates[0] || Math.abs(n-dates[0]) < Math.abs(n-dates[1]) ? 0 : 1;
       e.currentTarget.setPointerCapture(e.pointerId);
-      setDraft(change(handle.current, n));
-    }} onPointerMove={e => {if (e.isPrimary && handle.current !== null) setDraft(change(handle.current, at(e)));}}
-      onPointerCancel={() => { handle.current = null; setDraft(null); }}
+      const next = change(handle.current, n);
+      if (e.pointerType === "touch") feedback.at(next[handle.current]);
+      setDraft(next);
+    }} onPointerMove={e => {
+      if (!e.isPrimary || handle.current === null) return;
+      const next = change(handle.current, at(e));
+      if (e.pointerType === "touch") feedback.at(next[handle.current]);
+      setDraft(next);
+    }}
+      onPointerCancel={() => { feedback.end(true); handle.current = null; setDraft(null); }}
       onPointerUp={e => {
         if (!e.isPrimary || handle.current === null) return;
         const [a,b] = change(handle.current, at(e));
+        feedback.end();
         handle.current = null; setDraft(null); onChange(format(a), format(b));
       }}>
       <span className="period-line"/><span className="period-fill" style={{left:fraction(dates[0])+"%",right:100-fraction(dates[1])+"%"}}/>

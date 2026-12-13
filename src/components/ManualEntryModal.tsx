@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { historyColumns } from "../types/history";
 import { columns, day, type Table } from "../types/health";
+import { workoutTypes } from "../utils/workouts";
 import { Modal } from "./Modal";
 import { api } from "../utils/api";
 const names: Record<string, string> = {
@@ -105,19 +106,16 @@ export default function ManualEntryModal({
           {columns[table].map((k) => (
             <label key={k}>
               {names[k]}
-              <input
+              {k === "type" ? <select name={k} required defaultValue="">
+                <option value="" disabled>选择运动项目</option>
+                {workoutTypes.map(name=><option key={name}>{name}</option>)}
+              </select> : <input
                 name={k}
-                type={
-                  k.endsWith("_time")
-                    ? "time"
-                    : k === "type"
-                      ? "text"
-                      : "number"
-                }
+                type={k.endsWith("_time") ? "time" : "number"}
                 min="0"
                 step="any"
-                required={k === "type" || k === "start_time"}
-              />
+                required={k === "start_time"}
+              />}
             </label>
           ))}
         </div>

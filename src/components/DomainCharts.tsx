@@ -6,8 +6,7 @@ import { EChartBox, colors, grid, xAxis, yAxis } from "./EChartBox";
 import WorkoutHistory from "./WorkoutHistory";
 import MacroTrend from "./MacroTrend";
 import { MacroShare, WorkoutShare } from "./DomainShares";
-import type { Ride } from "../utils/cycling";
-import { workoutDays } from "../utils/workouts";
+import type { WorkoutDay } from "../utils/workouts";
 export const domains = {
   sleep: ["睡眠结构", Moon],
   heart: ["心率区间", HeartPulse],
@@ -20,13 +19,13 @@ export default function DomainCharts({
   points,
   days,
   rows,
-  rides,
+  workouts,
 }: {
   kind: Domain;
   points: Point[];
   days: Point[];
   rows: Daily[];
-  rides: Ride[];
+  workouts: Map<string, WorkoutDay>;
 }) {
   const [title, Icon] = domains[kind],
     data = (k: string) => points.map((p) => p.v[k] ?? null);
@@ -44,7 +43,6 @@ export default function DomainCharts({
       barMaxWidth: 22,
       ...extra,
     }) as SeriesOption;
-  const workouts = kind === "sport" ? workoutDays(rows, days, rides) : new Map();
   const lines: SeriesOption[] =
     kind === "sleep"
       ? [

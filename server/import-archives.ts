@@ -5,13 +5,10 @@ import { validDate, type Daily } from "../src/types/health";
 import { grouped, sameSession } from "../src/utils/cycling";
 import { flatten } from "../src/utils/analytics";
 import { mapping, oneCsv, parseHuawei, readEntries } from "./huawei";
-import { parseStrava, stravaColumns } from "./strava";
+import { parseStrava, publicRide, stravaColumns } from "./strava";
 import { dailyTables } from "./history";
 
-const {
-  positionals: [huawei, strava],
-  values,
-} = parseArgs({
+const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
     apply: { type: "boolean" },
@@ -19,9 +16,10 @@ const {
     existing: { type: "string" },
   },
 });
-if (!strava || !huawei)
+const [huawei, strava] = positionals.length === 1 ? [undefined, positionals[0]] : positionals;
+if (!strava || positionals.length > 2)
   throw Error(
-    "用法 npm run import:archives -- 华为.zip strava.zip [--web 线上快照] [--existing 旧库] [--apply]",
+    "用法 npm run import:archives -- [华为.zip] strava.zip [--web 线上快照] [--existing 旧库] [--apply]",
   );
 const path = process.env.HEALTH_DB ?? "data/health.db";
 const snapshot = "public/data/health-snapshot.json";
@@ -75,13 +73,22 @@ function checkFile(file: string) {
   }
 }
 const local = values.existing ? checkFile(values.existing).dates : new Set<string>();
-const { days, stats } = parseHuawei(huawei);
-const { rides, ...rideStats } = parseStrava(
-  oneCsv(
-    readEntries(strava, (n) => n === "strava/activities.csv"),
-    "strava/activities.csv",
-  ),
-);
+const { days, stats } = huawei
+  ? parseHuawei(huawei)
+  : {
+      days: new Map() as ReturnType<typeof parseHuawei>["days"],
+      stats: {},
+    };
+// Accept the original Strava export or the previously wrapped archive, never DA/csv.
+const entries = readEntries(strava, (n) => n === "activities.csv" || n === "strava/activities.csv");
+const { rides, ...rideStats } = parseStrava(oneCsv(entries, "activities.csv"));
+const snapshotFile = "public/data/cycling-snapshot.json";
+const published: { id: string; date: string }[] = existsSync(snapshotFile)
+  ? JSON.parse(readFileSync(snapshotFile, "utf8")).rides
+  : [];
+const publishedIds = new Set(published.map((r) => r.id));
+const publishedDates = new Set(published.map((r) => r.date));
+const additions = rides.filter((r) => !publishedIds.has(publicRide(r).id));
 const dates = grouped(rides);
 const comparable: Record<string, { compared: number; matched: number }> = {};
 for (const [date, { history }] of days) {
@@ -132,47 +139,52 @@ function plan(state: ReturnType<typeof existing>) {
     existing: range(local),
     database: range(state.dates),
     health,
-    huawei: {
-      ...range(days.keys()),
-      candidates: candidates.length,
-      overlap: days.size - candidates.length,
-      accepted: range(selected.map(([date]) => date)),
-      sessions: sessions.length,
-      skippedCoveredSessions: [...days]
-        .filter(([date]) => covered.has(date))
-        .reduce((n, [, d]) => n + d.workouts.length, 0),
-      fields: mapping,
-      workoutFields: {
-        sportType: "4 户外跑步、117 力量训练、106 羽毛球、109 篮球、3 骑行",
-        startTime: "毫秒时间戳转北京时间",
-        totalTime: "毫秒 / 60000",
-        totalDistance: "米 / 1000",
-        totalCalories: "cal / 1000",
-        heart: "tp=h-r 有效 bpm 样本均值及最大值",
-      },
-      sessionCounts: Object.fromEntries(
-        [...new Set(sessions.map((s) => s.w.type))].map((type) => [
-          type,
-          sessions.filter((s) => s.w.type === type).length,
-        ]),
-      ),
-      coverage: Object.fromEntries(
-        Object.keys(mapping).map((k) => [k, selected.filter(([, d]) => Object.hasOwn(d.history, k)).length]),
-      ),
-      excluded: [
-        "运动消耗热量",
-        "运动时长",
-        "运动步数",
-        "运动距离",
-        "活动小时数(CSV)",
-        "全天消耗",
-        "静息消耗",
-        "站立小时",
-        "未确认类型",
-      ],
-      comparable,
-      ...stats,
-    },
+    huawei: !huawei
+      ? undefined
+      : {
+          ...range(days.keys()),
+          candidates: candidates.length,
+          overlap: days.size - candidates.length,
+          accepted: range(selected.map(([date]) => date)),
+          sessions: sessions.length,
+          skippedCoveredSessions: [...days]
+            .filter(([date]) => covered.has(date))
+            .reduce((n, [, d]) => n + d.workouts.length, 0),
+          fields: mapping,
+          workoutFields: {
+            sportType: "4 户外跑步、117 力量训练、106 羽毛球、109 篮球、3 骑行",
+            startTime: "毫秒时间戳转北京时间",
+            totalTime: "毫秒 / 60000",
+            totalDistance: "米 / 1000",
+            totalCalories: "cal / 1000",
+            heart: "tp=h-r 有效 bpm 样本均值及最大值",
+          },
+          sessionCounts: Object.fromEntries(
+            [...new Set(sessions.map((s) => s.w.type))].map((type) => [
+              type,
+              sessions.filter((s) => s.w.type === type).length,
+            ]),
+          ),
+          coverage: Object.fromEntries(
+            Object.keys(mapping).map((k) => [
+              k,
+              selected.filter(([, d]) => Object.hasOwn(d.history, k)).length,
+            ]),
+          ),
+          excluded: [
+            "运动消耗热量",
+            "运动时长",
+            "运动步数",
+            "运动距离",
+            "活动小时数(CSV)",
+            "全天消耗",
+            "静息消耗",
+            "站立小时",
+            "未确认类型",
+          ],
+          comparable,
+          ...stats,
+        },
     strava: {
       ...rideStats,
       ...range(dates.keys()),
@@ -180,6 +192,12 @@ function plan(state: ReturnType<typeof existing>) {
       nonRides:
         Object.values(rideStats.counts).reduce((a, b) => a + b, 0) - rides.length - rideStats.duplicates,
       newIds: upcoming.length,
+      publishedOverlap: rides.length - additions.length,
+      publishedAdditions: {
+        count: additions.length,
+        ...range(additions.map((r) => r.date)),
+        onExistingDates: additions.filter((r) => publishedDates.has(r.date)).length,
+      },
       existingIds: rides.length - upcoming.length,
       multiple: [...dates.values()].filter((g) => g.length > 1).length,
       before: [before.length, grouped(before).size],
@@ -208,14 +226,14 @@ if (!values.apply) {
     const { report, selected, upcoming } = plan(state);
     if (selected.length || upcoming.length)
       writeFileSync("data/backfill-pending", "待本地审核，暂停定时推送\n");
-    restoreSnapshot([...baseline.values()].filter((d) => !state.dates.has(d.date)));
+    if (huawei) restoreSnapshot([...baseline.values()].filter((d) => !state.dates.has(d.date)));
     for (const [date, d] of selected) {
       if (Object.keys(d.history).length) saveHistory(date, d.history);
       for (const w of d.workouts) saveSession(date, w);
     }
     const insert = db.prepare("INSERT INTO strava_rides VALUES(?,?)");
     for (const r of upcoming) insert.run(r.id, JSON.stringify(r));
-    if (selected.length || baseline.size) putSetting("initialized", true);
+    if (huawei && (selected.length || baseline.size)) putSetting("initialized", true);
     return report;
   });
   db.close();

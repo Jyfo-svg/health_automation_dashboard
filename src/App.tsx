@@ -1,3 +1,4 @@
+import { dateOptions, periodStart } from "./utils/dateRange";
 import PeriodSlider from "./components/PeriodSlider";
 import SlidingSelector from "./components/SlidingSelector";
 import DashboardSelect from "./components/DashboardSelect";
@@ -28,10 +29,12 @@ import {
   aggregate,
   calendarPoints,
   flatten,
+  withRideMetrics,
   average,
   num,
   type Point,
 } from "./utils/analytics";
+import { workoutDays } from "./utils/workouts";
 import Cycling from "./components/Cycling";
 import { byStart, type Ride } from "./utils/cycling";
 import { api, isStaticMode, loadStaticSnapshot, loadRides } from "./utils/api";
@@ -266,20 +269,13 @@ export default function App() {
   }
   const first = rows[0]?.date ?? day(), last = rows.at(-1)?.date ?? day();
   const end = windowN === "custom" ? customEnd : last;
-  const anchor = new Date(last+"T12:00:00");
-  const calendarStarts: Record<string,string> = {
-    week: day(-((anchor.getDay()+6)%7), anchor),
-    month: day(1-anchor.getDate(), anchor),
-    quarter: day(0,new Date(anchor.getFullYear(), 3*Math.floor(anchor.getMonth()/3), 1)),
-    year: last.slice(0,4)+"-01-01",
-  };
-  const calendarStart = calendarStarts[windowN] ?? first;
-  const start = windowN === "custom" ? customStart : calendarStart < first ? first : calendarStart;
+  const start = windowN === "custom" ? customStart : periodStart(first,last,windowN);
   const all = rows.map(flatten),
     filtered = rows.filter((r) => r.date >= start && r.date <= end),
     points = filtered.map(flatten),
     availability = all.filter(p => p.date.slice(0,7) === last.slice(0,7)),
     timeline = calendarPoints(points, start < first ? first : start, end > last ? last : end),
+    workouts = workoutDays(filtered, timeline, rides),
     chart = aggregate(timeline, grain);
   function jump(id: string) {
     if (!modules.includes(id)) M([...modules, id]);
@@ -405,7 +401,7 @@ export default function App() {
                 统计区间
               </span>
               <SlidingSelector label="统计区间" value={windowN}
-                options={[["week","本周"],["month","本月"],["quarter","本季"],["year","今年"],["all","全部"],["custom","自定义"]].map(([value,label]) => ({value,label}))}
+                options={dateOptions}
                 onChange={next => {
                   if (next === "custom" && windowN !== "custom") { S(start); E(end); }
                   W(next);
@@ -486,7 +482,7 @@ export default function App() {
           {modules.includes("overview") && <Overview points={timeline} />}
           <div className="bento">
           {modules.includes("explore") && (
-            <MultiMetricExplorer points={chart} availability={availability} />
+            <MultiMetricExplorer points={aggregate(withRideMetrics(timeline, workouts),grain)} availability={availability} />
           )}
           {modules.includes("compare") && (
             <PeriodComparisonPanel points={all} />
@@ -501,7 +497,7 @@ export default function App() {
                 points={chart}
                 days={timeline}
                 rows={filtered}
-                rides={rides}
+                workouts={workouts}
               />
             ))}
           {modules.includes("cycling") && <Cycling rides={rides} error={rideError} />}

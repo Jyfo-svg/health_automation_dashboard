@@ -9,6 +9,7 @@ import {
   num,
   compare,
   average,
+  balanceScore,
   type Point,
 } from "../utils/analytics";
 import { EChartBox, colors } from "./EChartBox";
@@ -26,7 +27,7 @@ export default function PeriodComparisonPanel({ points }: { points: Point[] }) {
     ["deep_pct", "score", "protein_g", "balance_kcal", "resting_bpm", "workout_kcal"].map((k, i) => {
       const n = average(p, k);
       if (n === null) return null;
-      if (k === "balance_kcal") return n > 100 ? 100 : Math.max(0, Math.min(99, Math.round(n)));
+      if (k === "balance_kcal") return balanceScore(n);
       const score = i === 4 ? (n > 0 ? 46 / n * 100 : 0) : n / [25, 90, 130, 100, 1, 400][i] * 100;
       return Math.round(Math.min(100, Math.max(0, score)));
     });

@@ -792,6 +792,7 @@ option { background: var(--surface); color: var(--ink); }
 .period-slider > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
 .period-slider output { color: var(--muted); font-variant-numeric: tabular-nums; }
 .period-track { position: relative; height: 40px; margin-inline: 8px; touch-action: none; cursor: pointer; user-select: none; }
+.period-track::before { content:""; position:absolute; inset:0 -14px; }
 .period-line, .period-fill { position: absolute; inset: 18px 0 auto; height: 4px; border-radius: 4px; background: var(--line); }
 .period-fill { background: var(--brand); }
 .period-thumb { position: absolute; top: 50%; width: 17px; height: 17px; transform: translate(-50%,-50%); border-radius: 50%; border: 2px solid var(--brand); background: var(--surface); pointer-events: none; }
@@ -812,10 +813,9 @@ option { background: var(--surface); color: var(--ink); }
 .metric-choice button:disabled { opacity: .4; cursor: default; }
 
 #cycling { font-variant-numeric: tabular-nums; }
-.ride-range, .ride-tools, .ride-line, .ride-tools label { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
-.ride-range, .ride-line { justify-content:space-between; }
-.ride-range { color:var(--muted); font-size:13px; gap:12px; }
-.ride-range input { min-width:0; padding:6px; color:var(--ink); }
+.ride-range, .ride-tools, .ride-line { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.ride-line { justify-content:space-between; }
+.ride-range + .period-slider { margin-top:12px; }
 .ride-tools button[aria-pressed=true], .ride-stats button[aria-pressed=true] { color:var(--brand); background:var(--tint); border-color:var(--edge); }
 .ride-stats { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; margin:18px 0 10px; }
 .ride-stats button { display:grid; justify-content:start; text-align:left; gap:5px; padding:12px; border-radius:12px; white-space:normal; }
@@ -841,12 +841,8 @@ option { background: var(--surface); color: var(--ink); }
  .ride-stats button {padding:9px;}
  .ride-tools {gap:5px;}
  .ride-tools button {padding:6px;}
- .ride-range label {display:contents;}
- .ride-range .ride-tools:first-child {font-size:0; width:100%;}
- .ride-range .ride-to {font-size:12px;}
- .ride-range .ride-tools:last-child {display:grid; grid-template-columns:repeat(3,1fr); width:100%;}
- .ride-range input {font-size:12px; flex:1; width:126px;}
- .ride-body .table-wrap {max-height:230px;}
+ .ride-range {gap:5px;}
+ .ride-range .slide-selector {flex:1 1 250px;}
 }
 
 

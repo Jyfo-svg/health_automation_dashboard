@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Bike, ArrowDown, ArrowUp } from "lucide-react";
-import { day } from "../types/health";
+import { Bike, CalendarDays, ArrowDown, ArrowUp } from "lucide-react";
+import PeriodSlider from "./PeriodSlider";
+import { dateOptions, periodStart } from "../utils/dateRange";
 import { byStart, grouped, totals, type Ride } from "../utils/cycling";
 import { num } from "../utils/analytics";
 import { EChartBox, grid, xAxis, yAxis } from "./EChartBox";
@@ -48,7 +49,8 @@ export default function Cycling({ rides, error }: { rides: Ride[]; error: boolea
 function CyclingPanel({ rides }: { rides: Ride[] }) {
   const first = rides[0].date,
     last = rides.at(-1)!.date;
-  const [range, setRange] = useState<[string, string] | null>(null);
+  const [preset, setPreset] = useState("all");
+  const [custom, setCustom] = useState<[string, string]>([first, last]);
   const [view, setView] = useState("date"),
     [grain, setGrain] = useState("day");
   const [metric, setMetric] = useState<Key>("km");
@@ -56,27 +58,19 @@ function CyclingPanel({ rides }: { rides: Ride[] }) {
     [selected, setSelected] = useState("");
   const [sort, setSort] = useState<"date" | "km" | "ascent">("date"),
     [desc, setDesc] = useState(true);
-  const [start, end] = range ?? [first, last];
+  const [start, end] = preset === "custom" ? custom : [periodStart(first, last, preset), last];
   const filtered = rides.filter((r) => r.date >= start && r.date <= end);
   const days = grouped(filtered),
     sum = totals(filtered);
   const groups = [...grouped(filtered, grain)].map(([date, items]) => ({ date, items, ...totals(items) }));
   const period = groups.find((g) => g.date === focus) ?? groups.at(-1);
   const [, title, unit] = metrics.find(([k]) => k === metric)!;
-  function change(a: string, b: string) {
-    setRange(a === first && b === last ? null : [a, b]);
+  function changeWindow(next: string, range: [string, string]) {
+    if (next === "custom") setCustom(range);
+    setPreset(next);
     setFocus("");
     setSelected("");
   }
-  const quick = [
-    ["全部", first, last],
-    ...[30, 90].map((n) => ["最近 " + n + " 天", day(1 - n, new Date(last + "T12:00:00")), last]),
-    ...Array.from(new Set(rides.map((r) => r.date.slice(0, 4))), (y) => [
-      y + " 年",
-      y + "-01-01",
-      y + "-12-31",
-    ]),
-  ];
   const list = (view === "date" ? (period?.items ?? []) : filtered).slice().sort((a, b) => {
     if (sort !== "date" && view === "ride") {
       const x = a[sort],
@@ -99,47 +93,28 @@ function CyclingPanel({ rides }: { rides: Ride[] }) {
         </div>
         <SlidingSelector label="骑行视图" value={view} options={tabs} onChange={setView} />
       </header>
-      <div className="ride-range">
-        <div className="ride-tools">
-          <label>
-            独立区间
-            <input
-              aria-label="骑行开始日期"
-              type="date"
-              value={start}
-              min={first}
-              max={end}
-              onChange={(e) => {
-                const a = e.target.value;
-                if (a >= first && a <= end) change(a, end);
-              }}
-            />
-          </label>
-          <span className="ride-to">至</span>
-          <input
-            aria-label="骑行结束日期"
-            type="date"
-            min={start}
-            max={last}
-            value={end}
-            onChange={(e) => {
-              const b = e.target.value;
-              if (b >= start && b <= last) change(start, b);
-            }}
-          />
-        </div>
-        <div className="ride-tools">
-          {quick.map(([label, a, b]) => {
-            const lo = a < first ? first : a,
-              hi = b > last ? last : b;
-            return (
-              <button key={label} aria-pressed={lo === start && hi === end} onClick={() => change(lo, hi)}>
-                {label}
-              </button>
-            );
-          })}
-        </div>
+      <div className="filterline ride-range">
+        <span className="filterlabel">
+          <CalendarDays />
+          独立区间
+        </span>
+        <SlidingSelector
+          label="骑行统计区间"
+          value={preset}
+          options={dateOptions}
+          onChange={(next) => changeWindow(next, [start, end])}
+        />
       </div>
+      {preset === "custom" && (
+        <PeriodSlider
+          label="骑行区间"
+          first={first}
+          last={last}
+          start={start}
+          end={end}
+          onChange={(a, b) => changeWindow("custom", [a, b])}
+        />
+      )}
       <div className="ride-stats">
         {metrics.map(([key, name, u]) => (
           <button
@@ -158,7 +133,7 @@ function CyclingPanel({ rides }: { rides: Ride[] }) {
         ))}
       </div>
       <small className="ride-note">
-        {days.size} 个骑行日 · 最近区间以 {last} 为止 · 均速按有效里程和对应移动时间计算
+        {days.size} 个骑行日 · {start} 至 {end} · 均速按有效里程和对应移动时间计算
       </small>
       {!filtered.length ? (
         <p role="status">所选区间没有骑行记录</p>

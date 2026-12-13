@@ -38,7 +38,7 @@ const workoutDetailNodes = [
 assert.deepEqual(parseWorkoutDetail(workoutDetailNodes), {
   date: "2026-12-08",
   data: {
-    type: "自由训练",
+    type: "力量训练",
     start_time: "16:30",
     duration_minutes: 75.3,
     kcal: 491,
@@ -254,10 +254,19 @@ assert.deepEqual(
     r.data.kcal,
   ]),
   [
-    ["2026-06-02", "骑行", 350],
     ["2026-06-01", "户外跑步", 200],
   ],
 );
+for (const type of ["骑行","户外骑行","羽毛球","篮球","室内跑步","健走","游泳"]) {
+  assert.equal(parseWorkoutDetail(workoutDetailNodes.map((n,i)=>i ? n : {...n,text:type})),undefined);
+}
+const filteredWorkouts = parseWorkouts(fixture([
+  ["今天",""],["自由训练",""],["开始时间","12:11"],
+  ["羽毛球",""],["开始时间","13:00"],["热量","777千卡"],
+  ["跑步",""],["开始时间","14:00"],["距离","3公里"],
+  ["篮球",""],["开始时间","15:00"],["热量","800千卡"],
+]),"2026-06-02");
+assert.deepEqual(filteredWorkouts.map(r=>[r.data.type,r.data.kcal]),[["力量训练",undefined],["户外跑步",undefined]]);
 seedDemo(true);
 const current = day(),
   from = day(-59);

@@ -1,6 +1,7 @@
 import { AdbClient, sleep, type UiNode } from "./adbClient";
 import {
   labels,
+  collectedSport,
   parsePage,
   parseWorkoutDetail,
   parseWorkouts,
@@ -324,9 +325,7 @@ async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
           if (!workoutRows.length) {
             const entry = detail.find(
               (n) =>
-                /^(自由训练|户外跑步|室内跑步|跑步|健走|步行|骑行|游泳|力量训练|跳绳|登山|瑜伽|羽毛球|篮球)$/.test(
-                  n.text.trim(),
-                ) && !n.resourceId.endsWith(":id/action_bar_title"),
+                collectedSport(n.text) && !n.resourceId.endsWith(":id/action_bar_title"),
             );
             if (entry) {
               await client.tap(entry);
@@ -380,7 +379,7 @@ async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
               });
           }
         }
-        if (pending.length === before) {
+        if (pending.length === before && kind !== "workout") {
           missing++;
           note("当前页面无可识别记录 " + table);
         }
