@@ -236,10 +236,23 @@ async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
         continue;
       }
       await client.tap(card);
-      await sleep(1100);
+      await sleep(1400);
+      let detail = await screen();
+      if (isHome(detail)) {
+        await sleep(1200);
+        detail = await screen();
+      }
+      if (isHome(detail)) {
+        await client.tap(card);
+        await sleep(1800);
+        detail = await screen();
+      }
+      if (isHome(detail)) {
+        missing++;
+        note("卡片未打开 " + table + "，已跳过继续采集其余项目");
+        continue;
+      }
       try {
-        let detail = await screen();
-        if (isHome(detail)) throw Error("卡片未打开");
         const extra: Record<string, string | number> = {};
         if (kind === "sleep") {
           Object.assign(extra, parsePage("sleep", detail));
@@ -291,7 +304,13 @@ async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
           }
         }
         if (kind === "diet" && card.text.trim() === "体重管理") {
-          const diary = find(detail, /^(饮食记录|饮食日记|饮食)$/);
+          let diary = find(detail, /^(饮食记录|饮食日记|饮食|热量缺口)$/);
+          for (let attempt = 0; !diary && attempt < 4; attempt++) {
+            if (attempt === 2) await client.swipe(false);
+            await sleep(800);
+            detail = await screen();
+            diary = find(detail, /^(饮食记录|饮食日记|饮食|热量缺口)$/);
+          }
           if (diary) {
             await client.tap(diary);
           } else {
