@@ -14,9 +14,10 @@ import {
   type Point,
 } from "../utils/analytics";
 import { EChartBox, grid, xAxis, yAxis, colors } from "./EChartBox";
-const sleepRatio = (key: string) => /^(deep|light|rem)_pct$/.test(key);
-const formatValue = (key: string, value: unknown) =>
-  sleepRatio(key) && typeof value === "number" ? value.toFixed(1) : String(value ?? "—");
+const formatValue = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value)
+    ? (Number.isInteger(value) ? String(value) : value.toFixed(1))
+    : "—";
 
 export default function MultiMetricExplorer({ points, availability }: { points: Point[]; availability: Point[] }) {
   const [selectedA, A] = useState("steps"),
@@ -67,13 +68,13 @@ export default function MultiMetricExplorer({ points, availability }: { points: 
             ? {
                 grid,
                 tooltip: { trigger: "item" },
-                xAxis: { ...yAxis, show: Boolean(left), name: left?.[1] },
-                yAxis: { ...yAxis, show: Boolean(right), name: right?.[1] },
+                xAxis: { ...yAxis, axisLabel: { formatter: formatValue }, show: Boolean(left), name: left?.[1] },
+                yAxis: { ...yAxis, axisLabel: { formatter: formatValue }, show: Boolean(right), name: right?.[1] },
                 series: left && right ? [{ type: "scatter", data: c.pairs, symbolSize: 9, tooltip: {
                   formatter(params) {
                     const value = (Array.isArray(params) ? params[0] : params)?.value;
                     if (!Array.isArray(value)) return "";
-                    return [left && left[0] + " " + formatValue(a, value[0]), right && right[0] + " " + formatValue(b, value[1])].filter(Boolean).join("\n");
+                    return [left && left[0] + " " + formatValue(value[0]), right && right[0] + " " + formatValue(value[1])].filter(Boolean).join("\n");
                   },
                 }}] : [],
               }
@@ -81,8 +82,8 @@ export default function MultiMetricExplorer({ points, availability }: { points: 
                 grid,
                 xAxis: xAxis(points.map((p) => p.date)),
                 yAxis: [
-                  { ...yAxis, show: Boolean(left), name: left?.[1], position: "left" },
-                  { ...yAxis, show: Boolean(right), name: right?.[1], position: "right", splitLine: { show: false } },
+                  { ...yAxis, axisLabel: { formatter: formatValue }, show: Boolean(left), name: left?.[1], position: "left" },
+                  { ...yAxis, axisLabel: { formatter: formatValue }, show: Boolean(right), name: right?.[1], position: "right", splitLine: { show: false } },
                 ],
                 series: [
                   left && {
@@ -91,7 +92,7 @@ export default function MultiMetricExplorer({ points, availability }: { points: 
                     barMaxWidth: 15,
                     itemStyle: { borderRadius: [3, 3, 0, 0], color: colors[0] },
                     showSymbol: false,
-                    tooltip: { valueFormatter: (value: unknown) => formatValue(a, value) },
+                    tooltip: { valueFormatter: formatValue },
                     data: points.map((p) => p.v[a] ?? null),
                   },
                   right && {
@@ -100,7 +101,7 @@ export default function MultiMetricExplorer({ points, availability }: { points: 
                     smooth: 0.25,
                     yAxisIndex: 1,
                     showSymbol: false,
-                    tooltip: { valueFormatter: (value: unknown) => formatValue(b, value) },
+                    tooltip: { valueFormatter: formatValue },
                     itemStyle: { color: colors[1] },
                     lineStyle: { width: 2.5 },
                     data: points.map((p) => p.v[b] ?? null),

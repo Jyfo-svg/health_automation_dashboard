@@ -49,7 +49,7 @@ function WorkoutTable({ records }: { records: WorkoutDay["rows"] }) {
         <tbody>{records.slice((current - 1) * 10, current * 10).map(w => (
           <tr key={w.rideId ?? JSON.stringify([w.date, w.type, w.start_time, w.summary])}>
             <td>{w.date}</td><td>{w.start_time ?? "—"}</td>
-            <td>{w.type}{w.rideId && <small>Strava · 移动时间</small>}{w.summary && <small>历史汇总{w.count != null && ` · ${w.count} 次`}</small>}</td>
+            <td>{w.type}{w.summary && <small>历史汇总{w.count != null && ` · ${w.count} 次`}</small>}</td>
             <td>{num(w.duration_minutes)}</td><td>{num(w.distance_km)}</td><td>{num(w.kcal)}</td>
             <td>{num(w.avg_bpm)} / {num(w.max_bpm)}</td>
           </tr>

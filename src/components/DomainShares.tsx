@@ -79,7 +79,6 @@ export function WorkoutShare({ daily }: { daily: Map<string, WorkoutDay> }) {
       </DashboardSelect>
     </div>
     <MetricDonut title={title} unit={metric === "minutes" ? "分钟" : "kcal"} data={data} />
-    {metric === "minutes" && totals.has("户外骑行") && <small>Strava 户外骑行按移动时间计算。</small>}
     {average && <small>平均值按该指标有记录且次数已知的训练计算。</small>}
     {metric === "energy" && <small>仅计入可归属到运动项目的热量。</small>}
   </div>;
