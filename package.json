@@ -7,7 +7,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "test:db": "tsx --test server/unified.test.ts",
+    "test:db": "tsx --test server/unified.test.ts server/diet-correction.test.ts",
     "verify:db": "tsx server/verify-db.ts",
     "restore:history": "tsx server/restore-history.ts",
     "dev:ai": "tsx server/ai/index.ts",

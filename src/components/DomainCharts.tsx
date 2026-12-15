@@ -1,4 +1,5 @@
 import { Moon, HeartPulse, Footprints, Utensils } from "lucide-react";
+import { nutrition } from "../utils/nutrition";
 import type { EChartsOption, SeriesOption } from "echarts";
 import type { Daily } from "../types/health";
 import { num, type Point } from "../utils/analytics";
@@ -161,6 +162,16 @@ export default function DomainCharts({
         )}
       {kind === "sport" && <WorkoutHistory days={days} daily={workouts} />}
       {kind === "diet" && <MacroTrend days={days} />}
+      {kind === "diet" && rows.filter(d=>nutrition(d).evidence.correction).map(d=>{
+        const v=nutrition(d).values;
+        return <div key={d.date} style={{padding:16}}>
+          <strong>{d.date} · 用户确认的 ADB 餐次</strong>
+          <p>早餐 {num(v.breakfast_kcal)} · 午餐 {num(v.lunch_kcal)} · 晚餐 {num(v.dinner_kcal)} · 加餐 {num(v.snack_kcal)} kcal</p>
+          <p>总摄入 {num(v.intake_kcal)} · 总消耗 {num(v.total_kcal)} · 热量盈亏 {v.balance_kcal!=null&&v.balance_kcal>0?"+":""}{num(v.balance_kcal)} kcal</p>
+          <p>CSV 原摄入 2546 kcal，与确认餐次相差 51 kcal，来源尚未核实。三大营养素采用保留的 CSV 观测，不从餐次热量推算。</p>
+        </div>;
+      })}
+      {kind === "diet" && <small>摄入与消耗优先采用日表，缺项读取历史汇总，盈亏统一为摄入减消耗。缺失值保留为空。</small>}
     </section>
   );
 }

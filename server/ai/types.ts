@@ -38,6 +38,7 @@ export type Result<N extends Name = Name> = {
   metadata: {
     sampleCount: number; missingCount: number; coverageRate: number; missingRate: number;
     source: Source[]; method: string; schemaVersion: string;
+    nutritionEvidence?: import("../../src/utils/nutrition").NutritionEvidence[];
   };
 };
 export class ToolError extends Error {

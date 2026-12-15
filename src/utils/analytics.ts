@@ -1,4 +1,5 @@
 import { day, normalizeWorkoutType, type Daily } from "../types/health";
+import { nutrition } from "./nutrition";
 import { forDashboard, rideType, type WorkoutDay } from "./workouts";
 export const metrics = {
   score: ["睡眠得分", "分", 1],
@@ -69,7 +70,9 @@ export function flatten(raw: Daily): Point {
     v.total_kcal != null && v.intake_kcal != null
       ? v.total_kcal - v.intake_kcal
       : null;
-  if (v.deficit != null) v.balance_kcal ??= -v.deficit;
+  const selected = nutrition(d);
+  Object.assign(v, selected.values);
+  v.deficit = selected.values.balance_kcal == null ? null : -selected.values.balance_kcal;
   const sleepMinutes = v.night_minutes ?? (v.deep_minutes != null && v.light_minutes != null && v.rem_minutes != null ? v.deep_minutes + v.light_minutes + v.rem_minutes : null);
   if (sleepMinutes != null && sleepMinutes > 0) {
     for (const stage of ["deep", "light", "rem"]) {

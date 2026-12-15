@@ -1,3 +1,4 @@
+import { nutrition, nutritionKeys } from "../../src/utils/nutrition";
 import { type Daily } from "../../src/types/health";
 import { coverage, measure, type Measure, type Measures, type Source } from "./types";
 import { cyclingStats, rideUnits, sportDay, workoutUnits } from "./sports";
@@ -10,7 +11,7 @@ export const sleepUnits = { total_minutes: "min", night_minutes: "min", deep_min
   rem_minutes: "min", awake_minutes: "min", efficiency_pct: "%" };
 export const heartUnits = { resting_bpm: "bpm", avg_bpm: "bpm", min_bpm: "bpm", max_bpm: "bpm", sleep_hrv: "ms", sleep_spo2: "%" };
 export const activityUnits = { steps: "步", distance_km: "km", active_minutes: "min", active_kcal: "kcal" };
-export const nutritionUnits = { intake_kcal: "kcal", protein_g: "g", carbs_g: "g", fat_g: "g", total_kcal: "kcal", balance_kcal: "kcal" };
+export const nutritionUnits = { breakfast_kcal:"kcal", lunch_kcal:"kcal", dinner_kcal:"kcal", snack_kcal:"kcal", intake_kcal: "kcal", protein_g: "g", carbs_g: "g", fat_g: "g", total_kcal: "kcal", balance_kcal: "kcal" };
 export const units: Record<string,string> = { ...sleepUnits, ...heartUnits, ...activityUnits, ...nutritionUnits, ...workoutUnits, ...rideUnits };
 
 function observed(day: Daily, table: "daily_sleep" | "daily_heart_rate" | "daily_activity" | "daily_diet", key: string) {
@@ -55,6 +56,14 @@ function dailyMeasures(day: Daily) {
     m.balance_kcal = measure(m.intake_kcal.value - m.total_kcal.value, "kcal",
       [...m.intake_kcal.source, ...m.total_kcal.source], "intake_minus_total_expenditure");
   else m.balance_kcal = measure(day.history?.balance_kcal, "kcal", ["daily_history"], "archived_daily_balance");
+  const selected = nutrition(day);
+  for (const key of nutritionKeys) {
+    const source = selected.sources[key];
+    const inputs = key === "balance_kcal" && selected.values.intake_kcal!=null && selected.values.total_kcal!=null
+      ? [selected.sources.intake_kcal,selected.sources.total_kcal] : [source];
+    m[key] = measure(selected.values[key], units[key], inputs.flatMap(s=>s==="csv"?["daily_history" as const]:s?[s]:[]),
+      key === "balance_kcal" ? "intake_minus_total_expenditure" : "selected_observation");
+  }
   return m;
 }
 export function series(reader: HealthReader, range: Range) {
@@ -67,7 +76,7 @@ export function series(reader: HealthReader, range: Range) {
     const metrics: Measures = { ...dailyMeasures(day), ...sports.metrics, ...cyclingStats([sports]).metrics };
     const stamps = [day.daily_sleep, day.daily_heart_rate, day.daily_activity, day.daily_diet, ...day.workouts]
       .flatMap(row => row && "updated_at" in row && typeof row.updated_at === "string" ? [row.updated_at] : []);
-    return { date, metrics, sports, lastUpdatedAt: stamps.sort().at(-1) ?? null };
+    return { date, metrics, sports, nutritionEvidence:nutrition(day).evidence, lastUpdatedAt: stamps.sort().at(-1) ?? null };
   });
 }
 export type Series = ReturnType<typeof series>;

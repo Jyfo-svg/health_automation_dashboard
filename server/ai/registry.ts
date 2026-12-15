@@ -33,7 +33,13 @@ function define<N extends Name>(name: N, description: string, parameters: Schema
   return { name, description, parameters, maxDays, validate: parse,
     execute(reader, input) {
       const p = parse(input);
-      return reader.snapshot(() => run(series(reader, p.range), p, p.baseline ? series(reader, p.baseline) : []));
+      return reader.snapshot(() => {
+        const rows=series(reader,p.range), baseline=p.baseline?series(reader,p.baseline):[];
+        const result=run(rows,p,baseline);
+        result.metadata.nutritionEvidence=[...new Map([...rows,...baseline].map(d=>[d.date,d.nutritionEvidence])).values()]
+          .filter(e=>e.correction || e.conflicts.length);
+        return result;
+      });
     } };
 }
 export const registry = {
@@ -43,7 +49,7 @@ export const registry = {
     const core = ["total_minutes","resting_bpm","steps","active_kcal","intake_kcal","protein_g","workout_count","workout_minutes"];
     const data = rows.map(({ date, metrics, lastUpdatedAt }) => {
       const missingMetrics = core.filter(k => metrics[k].value == null);
-      return { date, metrics: Object.fromEntries(core.map(k => [k, metrics[k]])), missingMetrics,
+      return { date, metrics: {...Object.fromEntries(core.map(k => [k, metrics[k]])),...select(metrics,nutritionUnits)}, missingMetrics,
         completeness: 1 - missingMetrics.length / core.length, lastUpdatedAt };
     });
     return output("get_daily_summary",p,data,data.map(d => Object.values(d.metrics)), "core_field_completeness; latest_available_record_timestamp");
