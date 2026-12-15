@@ -9,7 +9,7 @@ export default function WorkoutHistory({ days, daily }: { days: Point[]; daily: 
 
   const label = metric === "minutes" ? "时长" : "消耗热量";
   const unit = metric === "minutes" ? "分钟" : "kcal";
-  const records = [...daily.values()].flatMap(day => day.rows).sort((a, b) =>
+  const records = [...daily.values()].flatMap(day => day.rows).filter(w => !w.summary).sort((a, b) =>
     b.date.localeCompare(a.date) || (b.start_time ?? "").localeCompare(a.start_time ?? ""));
   const types = [...new Set([...workoutTypes, ...records.map(w => w.type)])];
   return <>
@@ -49,7 +49,7 @@ function WorkoutTable({ records }: { records: WorkoutDay["rows"] }) {
         <tbody>{records.slice((current - 1) * 10, current * 10).map(w => (
           <tr key={w.rideId ?? JSON.stringify([w.date, w.type, w.start_time, w.summary])}>
             <td>{w.date}</td><td>{w.start_time ?? "—"}</td>
-            <td>{w.type}{w.summary && <small>历史汇总{w.count != null && ` · ${w.count} 次`}</small>}</td>
+            <td>{w.type}</td>
             <td>{num(w.duration_minutes)}</td><td>{num(w.distance_km)}</td><td>{num(w.kcal)}</td>
             <td>{num(w.avg_bpm)} / {num(w.max_bpm)}</td>
           </tr>

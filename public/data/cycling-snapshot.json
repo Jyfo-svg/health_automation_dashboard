@@ -1,4 +1,4 @@
-{"schemaVersion":1,"rides":[
+{"schemaVersion":1,"exportedAt":"2026-12-14T15:02:03.122Z","generation":"af2b5266-9a49-449f-9ad7-1b891ec9e17c","rides":[
 {"id":"ae4db56f8016b2b6e3ed5803","date":"2024-11-09","start":"07:57","km":180.01770000000002,"moving":492.26666666666665,"elapsed":663.8833333333333,"speed":21.942,"peak":39.456,"ascent":876.7,"kcal":4462,"hr":null,"maxHr":null,"cadence":null},
 {"id":"f668bd732c0cc5c5a6c063be","date":"2024-11-24","start":"18:38","km":30.221700000000002,"moving":72.36666666666666,"elapsed":78.91666666666667,"speed":25.056,"peak":43.776,"ascent":192.8,"kcal":809,"hr":null,"maxHr":null,"cadence":null},
 {"id":"ae0698012928c49a8a3ed5dc","date":"2024-12-01","start":"12:04","km":31.8529,"moving":94.21666666666667,"elapsed":212.73333333333332,"speed":20.286,"peak":40.824,"ascent":132.6,"kcal":781,"hr":null,"maxHr":null,"cadence":null},

@@ -67,7 +67,7 @@ export default function EmulatorSyncModal({
             e.preventDefault();
             void run(async () => {
               S(await api("settings", "PUT", s));
-              M("已保存，定时任务已更新");
+              M("已保存采集设置");
             });
           }}
         >
@@ -76,11 +76,10 @@ export default function EmulatorSyncModal({
               "mumuInstallDir",
               "adbAddress",
               "mumuInstanceIndex",
-              "cronExpression",
             ] as const
           ).map((k, i) => (
             <label key={k}>
-              {["MuMu 12 安装目录", "ADB 地址", "实例编号", "Cron 表达式"][i]}
+              {["MuMu 12 安装目录", "ADB 地址", "实例编号"][i]}
               <input
                 placeholder={
                   k === "mumuInstallDir" ? "留空自动探测" : undefined
@@ -103,7 +102,6 @@ export default function EmulatorSyncModal({
             [
               "autoLaunchEmulator",
               "autoCloseEmulator",
-              "cronEnabled",
               "debugSnapshots",
             ] as const
           ).map((k, i) => (
@@ -117,12 +115,12 @@ export default function EmulatorSyncModal({
                 [
                   "离线时唤醒模拟器",
                   "完成后关闭本次唤醒的模拟器",
-                  "启用定时同步",
                   "保存调试 XML 快照",
                 ][i]
               }
             </label>
           ))}
+          <p>定时采集由 Windows 任务计划程序管理。</p>
           <button className="primary" disabled={!ready || busy}>
             保存配置
           </button>

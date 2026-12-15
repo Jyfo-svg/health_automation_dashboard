@@ -10,7 +10,7 @@ export type WorkoutMetric = "minutes" | "energy";
 export const rideType = "户外骑行";
 export const workoutTypes: string[] = [...projects.map(([name]) => name), rideType];
 export const retiredMetric = (key:string) => /^(badminton|basketball)_/.test(key);
-function projectName(name:string) {
+export function projectName(name:string) {
   if (name === "跑步") return "户外跑步";
   if (name === "骑行" || name === "自行车") return rideType;
   return normalizeWorkoutType(name);
@@ -56,6 +56,7 @@ function numeric(history: History, key: HistoryKey) {
 
 type WorkoutRow = Fields<"workouts"> & {
   date: string;
+  source?: Daily["workouts"][number]["source"];
   type: string;
   summary: boolean;
   rideId?: string;
@@ -72,10 +73,10 @@ function remainder(total: number | null, observed: (number | null | undefined)[]
   return remaining >= -0.000001 ? Math.max(0, remaining) : null;
 }
 
-function healthWorkouts(day: Daily) {
+export function healthWorkouts(day: Daily, sports: readonly (readonly [string, HistoryKey, HistoryKey])[] = projects) {
   const history = day.history ?? {};
   const names = new Set(String(history.workout_types ?? "").split(/[、,，;；]/).map(s => normalizeWorkoutType(s.trim())).filter(Boolean));
-  for (const [name, count, minutes] of projects) {
+  for (const [name, count, minutes] of sports) {
     if ((numeric(history, count) ?? 0) > 0 || (numeric(history, minutes) ?? 0) > 0) names.add(name);
   }
   const details = day.workouts.map(w => ({ ...w, date: day.date, type:w.type!, summary: false }));
@@ -86,7 +87,7 @@ function healthWorkouts(day: Daily) {
     const durations = observed.map(w => w.duration_minutes);
     const known = durations.filter((v): v is number => v != null);
     const detailMinutes = known.reduce((sum, n) => sum + n, 0);
-    const project = projects.find(([name]) => name === type);
+    const project = sports.find(([name]) => name === type);
     const onlyType = names.has(type) && names.size === 1;
     const count = (project && numeric(history, project[1])) ?? (onlyType ? numeric(history, "workout_count") : null);
     const total = (project && numeric(history, project[2])) ?? (onlyType ? numeric(history, "workout_minutes") : null);

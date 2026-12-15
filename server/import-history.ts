@@ -1,3 +1,4 @@
+import { root } from "./paths";
 import { createHash } from "node:crypto";
 import { basename, dirname } from "node:path";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -120,7 +121,7 @@ export function importHistory(input: string) {
     conflictCount:conflicts.length, conflicts, verifiedCells, profile };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [, , path, reportPath = "data/history-import-report.json"] = process.argv;
+  const [, , path, reportPath = root+"data/history-import-report.json"] = process.argv;
   if (!path) throw Error("用法：npm run import:history -- <CSV> [报告路径]");
   const bytes = readFileSync(path);
   const report = importHistory(new TextDecoder("utf-8",{fatal:true}).decode(bytes));

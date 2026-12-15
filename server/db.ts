@@ -1,7 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
-import { addHistory, dailyTables } from "./history";
+import { readRecords, readLiveRecords } from "./readRecords";
+import { dailyTables } from "./history";
 import type { History } from "../src/types/history";
-import { existsSync, readFileSync, mkdirSync } from "node:fs";
+import { healthPath } from "./paths";
 import {
   columns,
   defaults,
@@ -13,8 +14,8 @@ import {
   type Source,
   type Settings,
 } from "../src/types/health";
-mkdirSync("data", { recursive: true });
-export const db = new DatabaseSync(process.env.HEALTH_DB ?? "data/health.db");
+export const dbPath = healthPath();
+export const db = new DatabaseSync(dbPath);
 db.exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000");
 export const tables = Object.keys(columns) as Table[];
 const stringFields = new Set(["start_time", "type", "bed_time", "wake_time"]);
@@ -141,36 +142,11 @@ export function upsert(
 export function saveHistory(date: string, h: History) {
   db.prepare("INSERT INTO daily_history VALUES(?,?) ON CONFLICT(date) DO UPDATE SET payload=excluded.payload WHERE payload<>excluded.payload").run(date, JSON.stringify(h));
 }
-export function liveRecords(start: string, end: string): Daily[] {
-  const days = new Map<string, Daily>();
-  for (const table of tables)
-    for (const row of db
-      .prepare(
-        `SELECT * FROM ${table} WHERE date BETWEEN ? AND ? ORDER BY date${table === "workouts" ? ",start_time" : ""}`,
-      )
-      .all(start, end)) {
-      const date = String(row.date),
-        d = days.get(date) ?? ({ date, workouts: [] } as Daily);
-      days.set(date, d);
-      if (table === "workouts")
-        d.workouts.push(row as unknown as Daily["workouts"][number]);
-      else Object.assign(d, { [table]: row });
-    }
-  return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
+export function liveRecords(start: string, end: string) {
+  return readLiveRecords(db, start, end);
 }
-export function records(start: string, end: string): Daily[] {
-  const days = new Map(liveRecords(start, end).map(d => [d.date, d]));
-  for (const row of db.prepare("SELECT date,payload FROM daily_history WHERE date BETWEEN ? AND ?").all(start,end)) {
-    const date = String(row.date);
-    days.set(date, addHistory(days.get(date) ?? {date, workouts: []}, JSON.parse(String(row.payload))));
-  }
-  for (const row of db.prepare("SELECT * FROM huawei_sessions WHERE date BETWEEN ? AND ? ORDER BY start_time").all(start,end)) {
-    const date=String(row.date), d=days.get(date) ?? {date,workouts:[]} as Daily;
-    if (!d.workouts.some(w=>w.start_time===row.start_time && normalizeWorkoutType(w.type??"")===row.type))
-      d.workouts.push(JSON.parse(String(row.payload)));
-    days.set(date,d);
-  }
-  return [...days.values()].sort((a,b) => a.date.localeCompare(b.date));
+export function records(start: string, end: string) {
+  return readRecords(db, start, end);
 }
 
 // Restore missing real observations when a published snapshot reaches a fresh or partial database.
@@ -217,15 +193,6 @@ export function restoreSnapshot(days: Daily[]) {
       }
     }
   }
-}
-export const snapshotPath = "public/data/health-snapshot.json";
-if (!process.env.HEALTH_DB && existsSync(snapshotPath)) {
-  transaction(() => {
-    const snapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
-    restoreSnapshot(snapshot.records);
-    if (snapshot.records.some((d: Daily) => d.history || dailyTables.some(t => d[t] && d[t]?.source !== "demo") || d.workouts.some(w => w.source !== "demo")))
-      putSetting("initialized", true);
-  });
 }
 export function clearDemo() {
   for (const t of tables)

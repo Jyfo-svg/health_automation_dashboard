@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { historyColumns, historyKeys, type History } from "../src/types/history";
 import { mergeWorkoutDay } from "../src/utils/workouts";
 import { flatten, aggregate, calendarPoints } from "../src/utils/analytics";
+process.env.HEALTH_TEST_DB = "1";
 process.env.HEALTH_DB = ":memory:";
 const { db, upsert, records, restoreSnapshot, transaction } = await import("./db");
 const { importHistory, parseCsv } = await import("./import-history");

@@ -74,7 +74,7 @@ export const defaults = {
   autoLaunchEmulator: true,
   autoCloseEmulator: true,
   cronExpression: "0 9,22 * * *",
-  cronEnabled: true,
+  cronEnabled: false,
   debugSnapshots: false,
 };
 export type Settings = typeof defaults;

@@ -1,3 +1,5 @@
+import { readRecords } from "./readRecords";
+import { healthPath, root, cyclingPath } from "./paths";
 import { DatabaseSync } from "node:sqlite";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -21,8 +23,7 @@ if (!strava || positionals.length > 2)
   throw Error(
     "用法 npm run import:archives -- [华为.zip] strava.zip [--web 线上快照] [--existing 旧库] [--apply]",
   );
-const path = process.env.HEALTH_DB ?? "data/health.db";
-const snapshot = "public/data/health-snapshot.json";
+const path = healthPath();
 function readDays(file: string): Daily[] {
   const all: Daily[] = JSON.parse(readFileSync(file, "utf8")).records;
   if (!all.every((d) => validDate(d.date) && Array.isArray(d.workouts))) throw Error("健康快照格式无效");
@@ -33,9 +34,13 @@ function readDays(file: string): Daily[] {
       d.workouts.some((w) => w.source !== "demo"),
   );
 }
-const repository = existsSync(snapshot) ? readDays(snapshot) : [],
-  web = values.web ? readDays(values.web) : repository;
-const baseline = new Map([...repository, ...web].map((d) => [d.date, d]));
+function baselineDays() {
+  const db = new DatabaseSync(path,{readOnly:true});
+  try { return readRecords(db,"0001-01-01","9999-12-31",false); }
+  finally { db.close(); }
+}
+const repository = baselineDays(), web = values.web ? readDays(values.web) : [];
+const baseline = new Map([...web, ...repository].map((d) => [d.date, d]));
 function range(dates: Iterable<string>) {
   const a = [...new Set(dates)].sort();
   return { days: a.length, first: a[0], last: a.at(-1) };
@@ -82,7 +87,7 @@ const { days, stats } = huawei
 // Accept the original Strava export or the previously wrapped archive, never DA/csv.
 const entries = readEntries(strava, (n) => n === "activities.csv" || n === "strava/activities.csv");
 const { rides, ...rideStats } = parseStrava(oneCsv(entries, "activities.csv"));
-const snapshotFile = "public/data/cycling-snapshot.json";
+const snapshotFile = cyclingPath;
 const published: { id: string; date: string }[] = existsSync(snapshotFile)
   ? JSON.parse(readFileSync(snapshotFile, "utf8")).rides
   : [];
@@ -212,21 +217,20 @@ function plan(state: ReturnType<typeof existing>) {
 if (!values.apply) {
   console.log(
     JSON.stringify(
-      plan(existsSync(path) ? checkFile(path) : { dates: new Set(), ids: new Set() }).report,
+      plan(checkFile(path)).report,
       null,
       2,
     ),
   );
 } else {
   // Avoid db.ts startup writes on a dry run. Recheck coverage inside the write transaction.
-  process.env.HEALTH_DB = path;
-  const { db, transaction, restoreSnapshot, saveHistory, saveSession, putSetting } = await import("./db");
+  const { db, dbPath, transaction, saveHistory, saveSession, putSetting } = await import("./db");
+  if (dbPath !== path) throw Error("数据库路径已变化，已中止导入");
   const report = transaction(() => {
     const state = existing(db);
     const { report, selected, upcoming } = plan(state);
     if (selected.length || upcoming.length)
-      writeFileSync("data/backfill-pending", "待本地审核，暂停定时推送\n");
-    if (huawei) restoreSnapshot([...baseline.values()].filter((d) => !state.dates.has(d.date)));
+      writeFileSync(root+"data/backfill-pending", "待本地审核，暂停定时推送\n");
     for (const [date, d] of selected) {
       if (Object.keys(d.history).length) saveHistory(date, d.history);
       for (const w of d.workouts) saveSession(date, w);
@@ -236,6 +240,7 @@ if (!values.apply) {
     if (huawei && (selected.length || baseline.size)) putSetting("initialized", true);
     return report;
   });
+  (await import("./exportSnapshot")).exportSnapshot();
   db.close();
   console.log(JSON.stringify(report, null, 2));
 }

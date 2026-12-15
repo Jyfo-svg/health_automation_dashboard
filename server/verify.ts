@@ -13,6 +13,7 @@ import {
   flatten,
 } from "../src/utils/analytics";
 import { day } from "../src/types/health";
+process.env.HEALTH_TEST_DB = "1";
 process.env.HEALTH_DB = ":memory:";
 const { upsert, records, clearDemo, transaction, db, settings, putSetting } =
   await import("./db");

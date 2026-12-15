@@ -23,6 +23,7 @@ import {
   PanelLeft,
   Check,
   Clock3,
+  Sparkles,
 } from "lucide-react";
 import { day, type Daily, type Log } from "./types/health";
 import {
@@ -44,6 +45,8 @@ import DomainCharts, { domains, type Domain } from "./components/DomainCharts";
 import ManualEntryModal from "./components/ManualEntryModal";
 import EmulatorSyncModal from "./components/EmulatorSyncModal";
 import { EChartBox } from "./components/EChartBox";
+import HealthAiPanel, { type HealthAiStatusState } from "./components/HealthAiPanel";
+import { AiApiError, fetchAiHealth } from "./utils/aiApi";
 import jyfoArtwork from "./assets/jyfo.jpg";
 import { readTheme, applyTheme, useReducedMotion, type Theme } from "./appearance";
 
@@ -181,7 +184,30 @@ export default function App() {
     [sync, Y] = useState(false),
     [mobile, Mobile] = useState(false),
     [active, A] = useState("overview"),
-    [snapshotTime, ST] = useState("");
+    [snapshotTime, ST] = useState(""),
+    [aiOpen, setAiOpen] = useState(false),
+    [aiStatus, setAiStatus] = useState<HealthAiStatusState>({
+      loading: !isStaticMode,
+      health: null,
+      error: null,
+    });
+  async function refreshAiStatus() {
+    if (isStaticMode) {
+      setAiStatus({ loading: false, health: null, error: null });
+      return;
+    }
+    setAiStatus((prev) => ({ ...prev, loading: true }));
+    try {
+      const health = await fetchAiHealth();
+      setAiStatus({ loading: false, health, error: null });
+    } catch (e) {
+      setAiStatus({
+        loading: false,
+        health: null,
+        error: e instanceof AiApiError ? e.info : null,
+      });
+    }
+  }
   const rows = rawRows.filter(d => d.history || [d.daily_activity,d.daily_diet,d.daily_heart_rate,d.daily_sleep,...d.workouts]
     .some(r => r && r.source !== "demo"));
   async function refresh() {
@@ -214,6 +240,7 @@ export default function App() {
   }
   useEffect(() => {
     void refresh();
+    if (!isStaticMode) void refreshAiStatus();
   }, []);
   useEffect(() => {
     try {
@@ -277,6 +304,20 @@ export default function App() {
     timeline = calendarPoints(points, start < first ? first : start, end > last ? last : end),
     workouts = workoutDays(filtered, timeline, rides),
     chart = aggregate(timeline, grain);
+  function openAi() {
+    Mobile(false);
+    setAiOpen(true);
+    if (!isStaticMode && !aiStatus.health?.configured) {
+      void refreshAiStatus();
+    }
+  }
+  const aiDotTone = isStaticMode
+    ? "muted"
+    : aiStatus.health?.providerStatus === "ready"
+      ? "good"
+      : aiStatus.health?.providerStatus === "missing_key"
+        ? "warn"
+        : "off";
   function jump(id: string) {
     if (!modules.includes(id)) M([...modules, id]);
     A(id);
@@ -335,6 +376,17 @@ export default function App() {
             </button>
           ))}
         </nav>
+        <div className="navlabel">AI 洞察</div>
+        <nav>
+          <button
+            className={`ai-nav-btn ${aiOpen ? "selected" : ""}`}
+            onClick={openAi}
+          >
+            <Sparkles />
+            <span>健康 AI 助手</span>
+            <span className={`ai-dot ai-dot-${aiDotTone}`} aria-hidden="true" />
+          </button>
+        </nav>
         <div className="side-bottom">
           {!isStaticMode && <button onClick={() => Q("emu")}>
             <Settings2 />
@@ -359,6 +411,17 @@ export default function App() {
             </button>
           </span>
           <div className="top-tools">
+            <button
+              type="button"
+              className={`ai-top-btn ${aiOpen ? "on" : ""}`}
+              aria-haspopup="dialog"
+              aria-expanded={aiOpen}
+              onClick={openAi}
+            >
+              <Sparkles />
+              <span>AI 助手</span>
+              <span className={`ai-dot ai-dot-${aiDotTone}`} aria-hidden="true" />
+            </button>
             <label className="theme-picker">
               {theme === "system" ? <Monitor /> : theme === "light" ? <Sun /> : <Moon />}
               <DashboardSelect aria-label="显示主题" value={theme} onValue={e => setTheme(e as Theme)}>
@@ -517,6 +580,14 @@ export default function App() {
       {modal === "emu" && (
         <EmulatorSyncModal close={() => Q("")} done={refresh} />
       )}
+      <HealthAiPanel
+        open={aiOpen}
+        onClose={() => setAiOpen(false)}
+        isStaticMode={isStaticMode}
+        status={aiStatus}
+        onRefreshStatus={() => void refreshAiStatus()}
+        dateContext={rows.length > 0 ? { start, end } : undefined}
+      />
     </div>
   );
 }

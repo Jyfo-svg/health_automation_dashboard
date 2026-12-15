@@ -18,8 +18,8 @@ export interface Ride {
 export function byStart(a: Ride, b: Ride) {
   return a.date.localeCompare(b.date) || a.start.localeCompare(b.start) || a.id.localeCompare(b.id);
 }
-export function grouped(rides: Ride[], grain = "day") {
-  const groups = new Map<string, Ride[]>();
+export function grouped<T extends {date: string}>(rides: T[], grain = "day") {
+  const groups = new Map<string, T[]>();
   for (const r of rides) {
     const d = new Date(r.date + "T12:00:00");
     const key =

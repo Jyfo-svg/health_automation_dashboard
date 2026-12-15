@@ -7,17 +7,20 @@ import {
   parseWorkouts,
   uiDate,
 } from "./huaweiParser";
-import { db, settings, transaction, upsert } from "../db";
+import { acquireDevice } from "../scheduler";
+import { db, dbPath, settings, transaction, upsert } from "../db";
 import { publishSnapshotToGitHub } from "../publish-pages";
 import { day, validDate, type Table } from "../../src/types/health";
 let running = false;
 export async function withDevice<T>(operation: () => Promise<T>) {
   if (running) throw Error("设备正在执行任务，请稍后再试");
+  const release = acquireDevice(dbPath);
   running = true;
   try {
     return await operation();
   } finally {
     running = false;
+    release();
   }
 }
 const cards = [
@@ -32,18 +35,20 @@ const cards = [
 ] as const;
 export function startSync(trigger: "manual" | "scheduled", publish = publishSnapshotToGitHub) {
   if (running) throw Error("已有同步任务正在运行");
-  const id = Number(
-    db
-      .prepare(
-        "INSERT INTO sync_logs(started_at,status,trigger_type,summary,details) VALUES(?,'running',?,'正在连接模拟器','')",
-      )
-      .run(new Date().toISOString(), trigger).lastInsertRowid,
-  );
-  running = true;
-  void collect(id, publish).finally(() => {
-    running = false;
-  });
-  return id;
+  const release = acquireDevice(dbPath);
+  try {
+    // Only a lease owner can retire logs left by a crashed collector.
+    db.exec("UPDATE sync_logs SET status='error',summary='服务中断',finished_at=CURRENT_TIMESTAMP WHERE status='running'");
+    const id = Number(db.prepare(
+      "INSERT INTO sync_logs(started_at,status,trigger_type,summary,details) VALUES(?,'running',?,'正在连接模拟器','')",
+    ).run(new Date().toISOString(), trigger).lastInsertRowid);
+    running = true;
+    void collect(id, publish).finally(() => {
+      running = false;
+      release();
+    });
+    return id;
+  } catch (err) { release(); throw err; }
 }
 async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
   const client = new AdbClient(settings()),
@@ -243,12 +248,7 @@ async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
       }
       if (!card) {
         missing++;
-        note(
-          "未找到卡片 " +
-            table +
-            "；当前页面节点：" +
-            ns.flatMap(labels).filter(Boolean).slice(0, 25).join("、"),
-        );
+        note("未找到卡片 " + table);
         continue;
       }
       await client.tap(card);
@@ -392,10 +392,7 @@ async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
               const selected = parseWorkoutDetail(mergedNodes);
               if (selected) workoutRows.push(selected);
               else {
-                note(
-                  "运动详情页未识别日期/项目，可见文本：" +
-                    trackNodes.flatMap(labels).filter(Boolean).slice(0, 20).join("、"),
-                );
+                note("运动详情页未识别日期或项目");
               }
               await client.back();
               await sleep(450);
@@ -431,17 +428,7 @@ async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
               await sleep(450);
             }
           }
-          if (workoutRows.length) {
-            note(
-              "运动记录：" +
-                workoutRows.map((r) => `${r.date} ${r.data.start_time ?? ""} ${r.data.type}`).join("；"),
-            );
-          } else {
-            note(
-              "运动记录页未识别到条目，可见文本：" +
-                detail.flatMap(labels).filter(Boolean).slice(0, 25).join("、"),
-            );
-          }
+          note("运动页识别条数 " + workoutRows.length);
           pending.push(...workoutRows.map((r) => ({ ...r, table })));
         } else {
           const data = { ...extra, ...parsePage(kind, detail) },
@@ -507,14 +494,14 @@ async function collect(id: number, publish: typeof publishSnapshotToGitHub) {
     );
   } catch (e) {
     failed = true;
-    note(String(e));
+    note(e instanceof Error && !("code" in e) ? e.message : "采集失败，请检查本机设备与数据库状态");
   } finally {
     if (launched && client.config.autoCloseEmulator)
       try {
         await client.power("shutdown_player");
       } catch (e) {
         failed = true;
-        note("关闭模拟器失败 " + String(e));
+        note("关闭模拟器失败");
       }
     db.prepare("UPDATE sync_logs SET status=?,finished_at=? WHERE id=?").run(
       failed ? "error" : "success",

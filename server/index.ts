@@ -15,7 +15,7 @@ import {
   upsert,
 } from "./db";
 import { seedDemo } from "./seedDemo";
-import { reload } from "./scheduler";
+import { root } from "./paths";
 import { AdbClient } from "./collector/adbClient";
 import { startSync, withDevice } from "./collector/syncRunner";
 import { defaults, validDate, type Settings } from "../src/types/health";
@@ -80,7 +80,6 @@ app.put("/api/settings", (req, res) => {
   )
     throw Error("请检查 Cron、实例编号和本地 ADB 地址");
   transaction(() => Object.entries(s).forEach(([k, v]) => putSetting(k, v)));
-  reload();
   res.json(s);
 });
 app.get("/api/emulator/status", async (_, res) =>
@@ -115,19 +114,14 @@ app.post("/api/sync/trigger", (_, res) => {
 });
 app.get("/api/sync/logs", (_, res) => res.json(logs()));
 app.use("/api", (_, res) => res.status(404).json({ error: "接口不存在" }));
-app.use(express.static(resolve("dist")));
-app.get("/{*page}", (_, res) => res.sendFile(resolve("dist/index.html")));
+app.use(express.static(resolve(root,"dist")));
+app.get("/{*page}", (_, res) => res.sendFile(resolve(root,"dist/index.html")));
 app.use(((err, _req, res, _next) =>
-  res.status(400).json({ error: err.message })) as express.ErrorRequestHandler);
+  res.status(400).json({ error: err.code || /[a-z]:[\\/]/i.test(err.message) ? "本地服务错误，请检查本机日志" : err.message })) as express.ErrorRequestHandler);
 app.listen(
   Number(process.env.PORT ?? 3001),
-  process.env.HOST ?? "127.0.0.1",
+  "127.0.0.1",
   () => {
-    db.exec(
-      "UPDATE sync_logs SET status='error',summary='服务中断',finished_at=CURRENT_TIMESTAMP WHERE status='running'",
-    );
-    seedDemo(true);
-    reload();
     console.log("Health Studio listening on " + (process.env.PORT ?? 3001));
   },
 );

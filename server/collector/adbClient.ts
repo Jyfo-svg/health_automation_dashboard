@@ -1,3 +1,4 @@
+import { root } from "../paths";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -149,8 +150,8 @@ export class AdbClient {
         const xml = await this.shell("cat", "/sdcard/hw_ui_dump.xml");
         const result = decode(xml);
         if (this.config.debugSnapshots) {
-          mkdirSync("data/debug", { recursive: true });
-          writeFileSync("data/debug/" + Date.now() + ".xml", xml);
+          mkdirSync(root+"data/debug", { recursive: true });
+          writeFileSync(root+"data/debug/" + Date.now() + ".xml", xml);
         }
         return result;
       } catch (e) {

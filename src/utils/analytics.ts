@@ -168,7 +168,7 @@ export function correlation(points: Point[], a: string, b: string) {
                 : "较弱") + (r > 0 ? "正相关" : "负相关"),
   };
 }
-export function compare(a: Point[], b: Point[], k: Metric) {
+export function compare(a: Point[], b: Point[], k: string) {
   const av = average(a, k),
     bv = average(b, k),
     delta = av != null && bv != null ? av - bv : null;

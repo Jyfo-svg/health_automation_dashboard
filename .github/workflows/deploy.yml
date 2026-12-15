@@ -1,8 +1,7 @@
 name: Deploy Health Studio to GitHub Pages
 
 on:
-  push:
-    branches: ["main", "master"]
+  # Publication requires a separate, explicit release decision.
   workflow_dispatch:
 
 permissions:

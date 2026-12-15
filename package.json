@@ -7,6 +7,13 @@
     "node": ">=22.13.0"
   },
   "scripts": {
+    "test:db": "tsx --test server/unified.test.ts",
+    "verify:db": "tsx server/verify-db.ts",
+    "restore:history": "tsx server/restore-history.ts",
+    "dev:ai": "tsx server/ai/index.ts",
+    "test:ai": "tsx --test server/ai/tests/queries.test.ts server/ai/tests/deepseek.test.ts",
+    "verify:ai:local": "tsx server/ai/tests/local.ts",
+    "verify:ai:deepseek": "tsx server/ai/tests/deepseek-live.ts",
     "dev": "concurrently -k \"tsx watch server/index.ts\" \"vite\"",
     "start": "tsx server/index.ts",
     "sync:now": "tsx server/cli-sync.ts",

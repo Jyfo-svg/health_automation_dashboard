@@ -1,7 +1,8 @@
 import { normalizeWorkoutType } from "../src/types/health";
 import { AdbClient, sleep, type UiNode } from "./collector/adbClient";
 import { collectedSport, parsePage, parseWorkoutDetail, uiDate } from "./collector/huaweiParser";
-import { records, saveHistory, settings, transaction, upsert } from "./db";
+import { acquireDevice } from "./scheduler";
+import { dbPath, records, saveHistory, settings, transaction, upsert } from "./db";
 import { exportSnapshot } from "./exportSnapshot";
 import { publishSnapshotToGitHub } from "./publish-pages";
 import { day, validDate, type Table } from "../src/types/health";
@@ -274,6 +275,7 @@ async function run(kind:Kind){
     if(!header(ns)) ns=await openCard(kinds[kind]);
   }
 }
+const release = acquireDevice(dbPath);
 let launched=false;
 try{
   if(!(await c.status()).online && c.config.autoLaunchEmulator){await c.power("launch_player");launched=true}
@@ -285,6 +287,8 @@ try{
   if(options.includes("--publish")){
     const result=publishSnapshotToGitHub();
     console.log(result.message);
-    if(!result.pushed && result.message!=="快照内容无变化") process.exitCode=1;
   }else console.log("已导出 "+exportSnapshot().count+" 天网页快照");
-}finally{await home();if(launched&&c.config.autoCloseEmulator)await c.power("shutdown_player")}
+} finally {
+  try { await home(); if(launched&&c.config.autoCloseEmulator) await c.power("shutdown_player"); }
+  finally { release(); }
+}
